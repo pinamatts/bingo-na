@@ -271,6 +271,21 @@ dialog p{color:var(--muted)}
 #pl-all p{font:500 .95rem/1.6 var(--body);color:var(--muted)}
 #pl-all b{color:var(--ink);font-family:var(--display);display:inline-block;width:1.4em}
 .pc.called{border-color:#D9A400;box-shadow:inset 0 0 0 3px var(--gold)}
+/* record the caller */
+.rec{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;display:grid;gap:12px;justify-items:center;text-align:center}
+.rec .ball{width:min(60vw,220px)}
+.rec .ball.wide .ball-n{font-size:15cqw;white-space:nowrap}
+.rec h2{font:700 1.3rem/1.2 var(--display)}
+.rec .btn.big{width:100%}
+.rec .btn.live{background:var(--red,#E23D4B);border-color:#E23D4B;color:#fff;box-shadow:0 4px 0 #8E1F2A}
+.rec-row{display:flex;gap:8px;width:100%}
+.rec-row .btn{flex:1;font-size:.92rem;padding:0 8px}
+.rec-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.rec-grid button{aspect-ratio:1;min-height:30px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--dim);font:600 .78rem var(--display);cursor:pointer;padding:0}
+.rec-grid button.done{background:var(--G);border-color:var(--G);color:#fff}
+.rec-grid button.cur{outline:3px solid var(--gold);outline-offset:1px}
+.rec-grid button.winbtn{grid-column:span 5;aspect-ratio:auto}
+.btn[aria-pressed=false]#b-voice{color:var(--dim)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#FFFDF6;color:#14151A;font:600 .95rem var(--display);padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:50;max-width:calc(100vw - 24px);text-align:center}
 #confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;background:transparent;border:0;padding:0;margin:0;max-width:none;max-height:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -301,7 +316,7 @@ dialog p{color:var(--muted)}
     <ol class="how" aria-label="How a game runs">
       <li><b>Put the host screen on the TV</b>Guests scan the QR code and their phones follow the numbers live. Or hand out printed cards.</li>
       <li><b>Pick the pattern and the prize</b>Any line, four corners, letter X, blackout, or draw your own.</li>
-      <li><b>Draw the numbers</b>The caller reads each one out loud, in Filipino or in English.</li>
+      <li><b>Draw the numbers</b>The caller reads each one out loud. Turn the voice off any time.</li>
       <li><b>Check the winner</b>A linked phone sends its bingo to the screen. For paper cards, type the card number.</li>
     </ol>
     <footer class="home-foot">
@@ -353,10 +368,11 @@ dialog p{color:var(--muted)}
   <footer class="controls">
     <button class="btn primary big" id="b-draw" type="button">Draw next number <kbd>Space</kbd></button>
     <label class="sel">Auto-draw
-      <select id="s-auto"><option value="0">Off</option><option value="8">Every 8 seconds</option><option value="12">Every 12 seconds</option><option value="16">Every 16 seconds</option></select>
+      <select id="s-auto"><option value="0">Off</option><option value="8">Every 8 sec</option><option value="12">Every 12 sec</option><option value="16">Every 16 sec</option></select>
     </label>
-    <label class="sel">Sound
-      <select id="s-voice"><option value="fil">Filipino caller</option><option value="en">English caller</option><option value="chime">Chime only</option><option value="off">No sound</option></select>
+    <button class="btn" id="b-voice" type="button" aria-pressed="true">Voice: On</button>
+    <label class="sel">Caller
+      <select id="s-voice"><option value="fil">Filipino</option><option value="en">English</option></select>
     </label>
     <button class="btn" id="b-undo" type="button">Undo last</button>
     <button class="btn" id="b-check" type="button">Check a card</button>
@@ -425,6 +441,35 @@ dialog p{color:var(--muted)}
       <a href="https://cebuexpress.com" target="_blank" rel="noopener"><img src="img/cebuexpress-white.png" alt="Cebu Express" width="86" height="20"></a>
     </p>
     <div class="sheet-scroll"><div id="print-sheet" data-per="4"></div></div>
+  </div>
+</main>
+
+<!-- RECORD (not linked from the first page) -->
+<main id="v-record" class="view" hidden>
+  <div class="bunting" aria-hidden="true"></div>
+  <div class="p-wrap">
+    <header class="p-top"><a class="brand" href="#home">Bingo <i>Na!</i></a><span class="chip">Record the caller</span></header>
+    <p class="p-tip">Say each call your own way. Tap Record, wait a beat, say it, then tap Stop. It moves to the next one by itself.</p>
+    <section class="rec">
+      <div class="ball" id="rc-ball"><div class="ball-face"><span class="ball-l"></span><span class="ball-n"></span></div></div>
+      <h2 id="rc-title" aria-live="polite"></h2>
+      <button class="btn primary big" id="rc-go" type="button">Record <kbd>Space</kbd></button>
+      <div class="rec-row">
+        <button class="btn" id="rc-prev" type="button">Back</button>
+        <button class="btn" id="rc-play" type="button">Play it back</button>
+        <button class="btn" id="rc-next" type="button">Next</button>
+      </div>
+    </section>
+    <div class="rec-grid" id="rc-grid" aria-label="All calls. Green ones are recorded."></div>
+    <div class="pr-go">
+      <button class="btn primary" id="rc-save" type="button">Download my recordings</button>
+      <p id="rc-left" role="status"></p>
+    </div>
+    <p class="credit">Made by
+      <a href="https://www.facebook.com/profile.php?id=61596092735265" target="_blank" rel="noopener"><img class="ts" src="img/techsocials-white.svg" alt="TechSocials" width="96" height="24"></a>
+      and
+      <a href="https://cebuexpress.com" target="_blank" rel="noopener"><img src="img/cebuexpress-white.png" alt="Cebu Express" width="86" height="20"></a>
+    </p>
   </div>
 </main>
 
@@ -641,15 +686,17 @@ function tone(f, at, dur, gain = 0.18) {
 }
 const chime = () => { try { tone(523, 0, 0.1); tone(784, 0.06, 0.16, 0.15); } catch {} };
 const fanfare = () => { try { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.3, 0.2)); } catch {} };
-const clips = { fil: {}, en: {} };
+const clips = { ceb: {}, fil: {}, en: {} };
+let cebNums = new Set(), cebWin = false;
 const voiceEl = new Audio();
 let loadToken = 0;
 async function loadVoice(v) {
   const tok = ++loadToken, st = $('#voice-status');
-  if (!clips[v]) { st.textContent = v === 'chime' ? 'Chime only' : 'Sound off'; return; }
-  const todo = []; for (let n = 1; n <= 75; n++) if (!clips[v][n]) todo.push(n);
-  let done = 75 - todo.length;
-  const upd = () => { if (tok === loadToken) st.textContent = done >= 75 ? 'Caller voice ready' : `Loading caller voice ${done}/75`; };
+  if (!clips[v]) v = 'fil';
+  const want = []; for (let n = 1; n <= 75; n++) if (v !== 'ceb' || cebNums.has(n)) want.push(n);
+  const todo = want.filter(n => !clips[v][n]), total = want.length;
+  let done = total - todo.length;
+  const upd = () => { if (tok === loadToken) st.textContent = !H.voiceOn ? 'Voice off' : done >= total ? 'Caller voice ready' : `Loading caller voice ${done}/${total}`; };
   upd();
   const worker = async () => {
     while (todo.length && tok === loadToken) {
@@ -659,16 +706,20 @@ async function loadVoice(v) {
     }
   };
   await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
-  if (tok === loadToken && done < 75) st.textContent = 'Caller voice not fully loaded. Check the internet.';
+  if (tok === loadToken && done < total && H.voiceOn) st.textContent = 'Caller voice not fully loaded. Check the internet.';
 }
 function speak(n) {
-  const v = H.voice; if (!clips[v]) return;
+  if (!H.voiceOn) return;
+  let v = clips[H.voice] ? H.voice : 'fil';
+  if (v === 'ceb' && !cebNums.has(n)) v = 'fil';
   voiceEl.src = clips[v][n] || `audio/${v}/${n}.mp3`;
   voiceEl.play().catch(() => { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(`${letterOf(n)}. ${n}`)); } catch {} });
 }
 
 /* ---------- host ---------- */
-const H = Object.assign({ called: [], pattern: 'line', custom: [], prize: '', game: 1, voice: 'fil' }, store.get('host', {}));
+const H = Object.assign({ called: [], pattern: 'line', custom: [], prize: '', game: 1, voice: 'fil', voiceOn: true, voicePicked: false }, store.get('host', {}));
+if (H.voice === 'chime' || H.voice === 'off') { H.voice = 'fil'; H.voiceOn = false; H.voicePicked = false; }
+if (typeof H.voiceOn !== 'boolean') H.voiceOn = true;
 H.called = (H.called || []).filter(n => Number.isInteger(n) && n >= 1 && n <= 75);
 const saveH = d => { store.set('host', H); pushState(d); };
 let hostBuilt = false, autoSec = 0, autoLeft = 0, autoTimer = null, demoTimer = null, lastShown = null;
@@ -695,7 +746,9 @@ function buildHost() {
   $('#b-full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => toast('Full screen is not available on this device.')); });
   document.addEventListener('fullscreenchange', () => { $('#b-full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
   $('#s-auto').addEventListener('change', e => setAuto(+e.target.value));
-  $('#s-voice').addEventListener('change', e => { H.voice = e.target.value; saveH(); loadVoice(H.voice); });
+  $('#s-voice').addEventListener('change', e => { H.voice = e.target.value; H.voicePicked = true; store.set('host', H); loadVoice(H.voice); });
+  $('#b-voice').addEventListener('click', () => { H.voiceOn = !H.voiceOn; store.set('host', H); if (!H.voiceOn) voiceEl.pause(); renderHost(false); loadVoice(H.voice); });
+  checkBisaya();
   $('#h-prize').addEventListener('input', e => { H.prize = e.target.value; saveH(700); });
   document.addEventListener('keydown', e => {
     if (view !== 'host' || anyDialogOpen() || e.repeat) return;
@@ -726,11 +779,26 @@ function renderHost(animate) {
   $('#h-count').textContent = H.called.length;
   $('#h-game').textContent = 'Game ' + H.game;
   if (document.activeElement !== $('#h-prize')) $('#h-prize').value = H.prize;
+  if (!$(`#s-voice option[value="${H.voice}"]`)) H.voice = 'fil';
   $('#s-voice').value = H.voice; $('#s-auto').value = String(autoSec);
+  $('#b-voice').textContent = H.voiceOn ? 'Voice: On' : 'Voice: Off'; $('#b-voice').setAttribute('aria-pressed', String(H.voiceOn));
   $('#b-undo').disabled = !H.called.length;
   $('#b-draw').disabled = H.called.length >= 75;
   renderPattern(); renderAutoNote(); renderWinners();
 }
+async function checkBisaya() {
+  // The Bisaya caller appears, and becomes the default, once its recordings are on the site.
+  try {
+    const r = await fetch('audio/ceb/ready.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const d = await r.json(), nums = (d.numbers || []).filter(v => Number.isInteger(v) && v >= 1 && v <= 75);
+    if (!nums.length) return;
+    cebNums = new Set(nums); cebWin = !!d.win;
+    if (!$('#s-voice option[value=ceb]')) $('#s-voice').prepend(el('option', { value: 'ceb', text: 'Bisaya' }));
+    if (!H.voicePicked) { H.voice = 'ceb'; store.set('host', H); }
+    renderHost(false); loadVoice(H.voice);
+  } catch {}
+}
+function winShout() { if (H.voiceOn && H.voice === 'ceb' && cebWin) setTimeout(() => { voiceEl.src = 'audio/ceb/win.mp3'; voiceEl.play().catch(() => {}); }, 1000); }
 function renderPattern() {
   const p = patById(H.pattern), grid = $('#h-pat-grid');
   clearInterval(demoTimer); demoTimer = null;
@@ -759,7 +827,7 @@ function draw(fromAuto) {
   H.called.push(n); saveH();
   if (!fromAuto) autoLeft = autoSec;
   renderHost(true);
-  if (H.voice !== 'off') chime();
+  chime();
   setTimeout(() => speak(n), 260);
   if (rem.length === 1) setAuto(0);
 }
@@ -786,7 +854,7 @@ function checkCard() {
     : el('div', { class: 'verdict' }, `Not yet. Card #${pad(no)} still needs ${best.miss.length} more.`, el('small', { text: 'The squares with a dashed gold border have not been called.' }));
   const legend = el('div', { class: 'legend' }, el('span', {}, el('i', { style: 'background:#FFFDF6' }), 'Called'), el('span', {}, el('i', { style: 'border:2px solid var(--gold)' }), 'Part of the pattern'));
   out.replaceChildren(verdict, grid, legend);
-  if (win) { if (H.voice !== 'off') fanfare(); confetti(); }
+  if (win) { fanfare(); confetti(); winShout(); }
 }
 function openPattern() {
   const list = $('#dp-list');
@@ -867,7 +935,7 @@ async function pollClaims() {
   setAuto(0);
   const w = fresh[0];
   if (!anyDialogOpen()) { $('#dc-no').value = pad(w.card); $('#dlg-check').showModal(); checkCard(); }
-  else { toast(`Another bingo: ${w.name ? w.name + ', ' : ''}card #${pad(w.card)}.`); if (H.voice !== 'off') fanfare(); }
+  else { toast(`Another bingo: ${w.name ? w.name + ', ' : ''}card #${pad(w.card)}.`); fanfare(); }
 }
 function renderWinners() { $('#h-winners').textContent = winners.length ? 'Bingo: ' + winners.map(w => (w.name ? w.name + ' ' : '') + '#' + pad(w.card)).join(', ') : ''; }
 function renderRoom() {
@@ -1040,6 +1108,68 @@ function renderPlay() {
   }));
 }
 
+/* ---------- record the caller (one clip per number, kept in this browser until downloaded) ---------- */
+const REC_ITEMS = Array.from({ length: 75 }, (_, i) => String(i + 1)).concat('win');
+let recBuilt = false, recIdx = 0, recDb = null, mediaStream = null, recorder = null, recChunks = [];
+const recHave = new Set(), recPlayer = new Audio();
+const idb = () => recDb || (recDb = new Promise((res, rej) => { const r = indexedDB.open('bingo-na-rec', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+const idbDo = async (mode, fn) => { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('clips', mode), q = fn(t.objectStore('clips')); t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error); }); };
+const recording = () => !!recorder && recorder.state === 'recording';
+async function buildRec() {
+  recBuilt = true;
+  $('#rc-grid').replaceChildren(...REC_ITEMS.map((k, i) => { const b = el('button', { type: 'button', class: k === 'win' ? 'winbtn' : '', data: { i }, text: k === 'win' ? 'Winner shout' : k, 'aria-label': k === 'win' ? 'Winner shout' : `${letterOf(+k)} ${k}` }); b.addEventListener('click', () => { if (!recording()) { recIdx = i; renderRec(); } }); return b; }));
+  $('#rc-go').addEventListener('click', recToggle);
+  $('#rc-prev').addEventListener('click', () => { if (!recording() && recIdx > 0) { recIdx--; renderRec(); } });
+  $('#rc-next').addEventListener('click', () => { if (!recording() && recIdx < REC_ITEMS.length - 1) { recIdx++; renderRec(); } });
+  $('#rc-play').addEventListener('click', async () => { const b = await idbDo('readonly', st => st.get(REC_ITEMS[recIdx])); if (b) { recPlayer.src = URL.createObjectURL(b); recPlayer.play().catch(() => {}); } });
+  $('#rc-save').addEventListener('click', recDownload);
+  document.addEventListener('keydown', e => { if (view === 'record' && e.code === 'Space' && !e.repeat && !anyDialogOpen()) { e.preventDefault(); recToggle(); } });
+  try { (await idbDo('readonly', st => st.getAllKeys())).forEach(k => recHave.add(String(k))); } catch {}
+  const first = REC_ITEMS.findIndex(k => !recHave.has(k)); recIdx = first < 0 ? 0 : first;
+  renderRec();
+}
+function renderRec() {
+  const k = REC_ITEMS[recIdx], ball = $('#rc-ball'), on = recording();
+  if (k === 'win') { ball.dataset.l = 'O'; ball.classList.add('wide'); $('.ball-l', ball).textContent = ''; $('.ball-n', ball).textContent = 'BINGO!'; $('#rc-title').textContent = 'Winner shout (optional): what you say when someone wins'; }
+  else { ball.dataset.l = letterOf(+k); ball.classList.remove('wide'); $('.ball-l', ball).textContent = letterOf(+k); $('.ball-n', ball).textContent = k; $('#rc-title').textContent = `Call ${recIdx + 1} of 75` + (recHave.has(k) ? ' · recorded' : ''); }
+  const go = $('#rc-go'); go.classList.toggle('live', on); go.classList.toggle('primary', !on);
+  go.replaceChildren(on ? 'Stop' : recHave.has(k) ? 'Record again' : 'Record', ' ', el('kbd', { text: 'Space' }));
+  $('#rc-play').disabled = on || !recHave.has(k); $('#rc-prev').disabled = on || recIdx === 0; $('#rc-next').disabled = on || recIdx === REC_ITEMS.length - 1;
+  $$('#rc-grid button').forEach((b, i) => { b.classList.toggle('done', recHave.has(REC_ITEMS[i])); b.classList.toggle('cur', i === recIdx); });
+  const left = REC_ITEMS.filter(x => x !== 'win' && !recHave.has(x)).length;
+  $('#rc-save').disabled = on || recHave.size === 0;
+  $('#rc-left').textContent = left ? `${75 - left} of 75 numbers recorded. ${left} to go.` : 'All 75 numbers recorded. Download the file and tell Claude it is ready.';
+}
+async function recToggle() {
+  if (recording()) { recorder.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('This browser cannot record. Use Chrome on the Mac.'); return; }
+  try { if (!mediaStream) mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+  catch { toast('The microphone is blocked. Allow it for this page, then try again.'); return; }
+  const key = REC_ITEMS[recIdx]; recChunks = []; recPlayer.pause();
+  const rec = new MediaRecorder(mediaStream); recorder = rec;
+  rec.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+  rec.onstop = async () => {
+    const blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
+    if (blob.size < 1200) { toast('That was too short. Try again.'); renderRec(); return; }
+    try { await idbDo('readwrite', st => st.put(blob, key)); recHave.add(key); if (REC_ITEMS[recIdx] === key && recIdx < REC_ITEMS.length - 1) recIdx++; }
+    catch { toast('Could not save that one. Try again.'); }
+    renderRec();
+  };
+  rec.start(); renderRec();
+}
+async function recDownload() {
+  const out = { app: 'bingo-na', made: new Date().toISOString(), clips: {} };
+  for (const k of REC_ITEMS) {
+    const b = await idbDo('readonly', st => st.get(k)); if (!b) continue;
+    const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(b); });
+    out.clips[k] = { mime: b.type, b64 };
+  }
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })), download: 'bisaya-caller-recordings.json' });
+  document.body.append(a); a.click(); a.remove();
+  toast('Saved to your Downloads folder as bisaya-caller-recordings.json');
+}
+function stopRec() { if (recording()) recorder.stop(); if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; } recPlayer.pause(); }
+
 /* ---------- print ---------- */
 let printBuilt = false;
 function buildPrint() {
@@ -1087,15 +1217,17 @@ async function keepAwake(on) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (view === 'host' || view === 'play') keepAwake(true); if (view === 'play') fetchRoom(); });
 function route() {
   const h = location.hash.replace('#', '');
-  view = ['host', 'play', 'print'].includes(h) ? h : 'home';
+  view = ['host', 'play', 'print', 'record'].includes(h) ? h : 'home';
   $$('.view').forEach(v => { v.hidden = v.id !== 'v-' + view; });
   $$('dialog[open]').forEach(d => d.close()); stopConfetti();
   if (view !== 'host') { setAuto(0); stopHostLink(); }
   if (view !== 'play') stopPhoneLink();
+  if (view !== 'record') stopRec();
+  if (view === 'record') { if (!recBuilt) buildRec(); else renderRec(); }
   if (view === 'host') { if (!hostBuilt) buildHost(); renderHost(false); loadVoice(H.voice); startHostLink(); }
   if (view === 'play') { if (!playBuilt) buildPlay(); renderPlay(); startPhoneLink(); }
   if (view === 'print') { if (!printBuilt) buildPrint(); renderPrint(); }
-  keepAwake(view === 'host' || view === 'play');
+  keepAwake(view === 'host' || view === 'play' || view === 'record');
   drawBunting(); scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
