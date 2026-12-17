@@ -134,7 +134,9 @@ a{color:inherit}
 .pat-name{font:700 clamp(1rem,2.3vh,1.3rem)/1.15 var(--display)}
 .pat-note{font-size:.8rem;color:var(--muted);line-height:1.3}
 .panel .btn{min-height:40px;font-size:.88rem;padding:0 12px}
-.qr img{width:min(100%,clamp(84px,17vh,170px));aspect-ratio:1;border-radius:10px;display:block;background:#fff;padding:5px}
+.qrbox{width:min(100%,clamp(84px,17vh,170px));aspect-ratio:1;border-radius:10px;background:#fff;padding:5px}
+.qrbox svg{display:block;width:100%;height:100%}
+.qr b{letter-spacing:.04em}
 .qr b{font:700 clamp(.95rem,2.1vh,1.2rem)/1.15 var(--display)}
 .qr span{font:500 .74rem var(--body);color:var(--muted);word-break:break-all}
 .board{display:grid;gap:clamp(3px,.45vw,7px);grid-template-columns:1.15fr repeat(15,1fr);grid-template-rows:repeat(5,clamp(28px,6vh,70px))}
@@ -248,6 +250,27 @@ dialog p{color:var(--muted)}
   .page{margin:0;break-after:page}.page:last-child{break-after:auto}
 }
 
+/* phones linked to the host */
+.winners{font:600 clamp(.92rem,2.1vh,1.2rem)/1.3 var(--display);color:var(--gold)}
+.join{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px}
+.join form{display:flex;gap:8px;align-items:end}
+.join .field{flex:1;min-width:0}
+.join .field input{width:100%}
+#pj-code{text-transform:uppercase;letter-spacing:.3em;font:700 1.2rem var(--display)}
+.linked-row{display:flex;align-items:center;gap:8px;justify-content:space-between;color:var(--muted)}
+.linked-row b{color:var(--ink);letter-spacing:.14em;font-family:var(--display)}
+.live{position:sticky;top:8px;z-index:5;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.live>.ball{width:76px}
+.live-mid{display:grid;gap:6px;min-width:0}
+.live-mid b{font:600 .95rem/1.1 var(--display)}
+.live .recent{min-height:0;gap:5px}
+.live .recent .ball{width:34px}
+.live-pat{display:grid;justify-items:center;gap:4px;font:600 .68rem/1.1 var(--display);color:var(--muted);text-align:center;width:64px}
+.live-pat .mini{width:48px;gap:2px}
+#p-all summary{cursor:pointer;font:600 .95rem var(--display);min-height:28px}
+#pl-all p{font:500 .95rem/1.6 var(--body);color:var(--muted)}
+#pl-all b{color:var(--ink);font-family:var(--display);display:inline-block;width:1.4em}
+.pc.called{border-color:#D9A400;box-shadow:inset 0 0 0 3px var(--gold)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#FFFDF6;color:#14151A;font:600 .95rem var(--display);padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:50;max-width:calc(100vw - 24px);text-align:center}
 #confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;background:transparent;border:0;padding:0;margin:0;max-width:none;max-height:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -276,10 +299,10 @@ dialog p{color:var(--muted)}
       <a class="choice" href="#print"><em>For the table</em><strong>Print paper cards</strong><span>Numbered cards, ready to print or save as a PDF.</span></a>
     </nav>
     <ol class="how" aria-label="How a game runs">
-      <li><b>Put the host screen on the TV</b>Guests scan the QR code to get a card, or you hand out printed ones.</li>
+      <li><b>Put the host screen on the TV</b>Guests scan the QR code and their phones follow the numbers live. Or hand out printed cards.</li>
       <li><b>Pick the pattern and the prize</b>Any line, four corners, letter X, blackout, or draw your own.</li>
       <li><b>Draw the numbers</b>The caller reads each one out loud, in Filipino or in English.</li>
-      <li><b>Check the winner</b>Type the card number. The screen shows if it is a real bingo.</li>
+      <li><b>Check the winner</b>A linked phone sends its bingo to the screen. For paper cards, type the card number.</li>
     </ol>
     <footer class="home-foot">
       <button class="btn" id="b-theme" type="button">Theme: Fiesta</button>
@@ -306,6 +329,7 @@ dialog p{color:var(--muted)}
     <div class="stage-info">
       <p class="count"><b id="h-count">0</b>of 75 called</p>
       <p class="auto-note" id="h-auto-note" role="status"></p>
+      <p class="winners" id="h-winners" role="status"></p>
       <h2>Last numbers</h2>
       <div class="recent" id="h-recent"></div>
     </div>
@@ -319,9 +343,9 @@ dialog p{color:var(--muted)}
       </div>
       <div class="panel qr">
         <h2>Play on your phone</h2>
-        <img src="qr-play.svg" alt="QR code that opens a bingo card on your phone" width="170" height="170">
-        <b>Scan to get a card</b>
-        <span>pinamatts.github.io/bingo-na</span>
+        <div class="qrbox" id="h-qr" role="img" aria-label="QR code that opens a bingo card on your phone"></div>
+        <b id="h-room">Scan to get a card</b>
+        <span id="h-room-note" role="status">Linking phones…</span>
       </div>
     </div>
   </section>
@@ -352,8 +376,26 @@ dialog p{color:var(--muted)}
   <div class="bunting" aria-hidden="true"></div>
   <div class="p-wrap">
     <header class="p-top"><a class="brand" href="#home">Bingo <i>Na!</i></a><button class="btn" id="p-add" type="button">Add another card</button></header>
-    <p class="p-tip">Listen to the caller. Tap a number when it is called. Tap again to undo.</p>
+    <section class="join" id="p-join">
+      <form id="pj-form" novalidate>
+        <label class="field">Room code on the TV<input id="pj-code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label>
+        <button class="btn primary" type="submit">Link to the TV</button>
+      </form>
+      <p class="p-tip" style="text-align:left;font-size:.88rem">Linking shows every called number on your phone. No code? You can still play by listening.</p>
+    </section>
+    <section class="join" id="p-linked" hidden>
+      <div class="linked-row"><span>Linked to room <b id="pl-code"></b></span><button class="linkbtn" id="pl-leave" type="button">Leave room</button></div>
+      <label class="field">Your name, so the host can call you (optional)<input id="pl-name" type="text" maxlength="24" autocomplete="off" placeholder="e.g. Tita Baby"></label>
+    </section>
+    <section class="live" id="p-live" hidden>
+      <div class="ball empty" id="pl-ball"><div class="ball-face"><span class="ball-l"></span><span class="ball-n"></span></div></div>
+      <div class="live-mid"><b id="pl-count" aria-live="polite"></b><div class="recent" id="pl-recent"></div></div>
+      <div class="live-pat"><div class="mini" id="pl-pat" aria-hidden="true"></div><span id="pl-pat-name"></span></div>
+    </section>
+    <p class="p-tip" id="p-prize" hidden></p>
+    <p class="p-tip" id="p-tip">Listen to the caller. Tap a number when it is called. Tap again to undo.</p>
     <div id="p-cards" style="display:grid;gap:18px"></div>
+    <details class="join" id="p-all" hidden><summary>See all called numbers</summary><div id="pl-all"></div></details>
     <p class="credit">Made by
       <a href="https://www.facebook.com/profile.php?id=61596092735265" target="_blank" rel="noopener"><img class="ts" src="img/techsocials-white.svg" alt="TechSocials" width="96" height="24"></a>
       and
@@ -430,7 +472,7 @@ dialog p{color:var(--muted)}
   <p>Shout it out loud!</p>
   <h2 id="cl-t">BINGO!</h2>
   <div class="num" id="cl-no"></div>
-  <p>Show this card number to the host so they can check it.</p>
+  <p id="cl-msg">Show this card number to the host so they can check it.</p>
   <div class="dlg-actions" style="justify-content:center"><button class="btn" type="button" data-close>Back to my card</button></div>
 </dialog>
 
@@ -460,6 +502,40 @@ function el(tag, attrs = {}, ...kids) {
   return e;
 }
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- link between the host screen and the phones (Supabase) ---------- */
+const SB_URL = 'https://acgnwdgjoinmurxqbtfq.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjZ253ZGdqb2lubXVyeHFidGZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA3NzY4ODQsImV4cCI6MjEwNjM1Mjg4NH0.dwBdXhWiyG8D64A9wB4yFVgcrnFuBVC6At4k3Fh92kQ';
+async function rpc(fn, args) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error('rpc ' + r.status);
+  return r.json();
+}
+const scripts = {};
+const loadScript = src => scripts[src] || (scripts[src] = new Promise((res, rej) => { const t = document.createElement('script'); t.src = src; t.onload = res; t.onerror = () => { delete scripts[src]; rej(new Error('script')); }; document.head.append(t); }));
+const randFrom = (A, len) => [...crypto.getRandomValues(new Uint8Array(len))].map(x => A[x % A.length]).join('');
+let deviceId = store.get('device', ''); if (!deviceId) { deviceId = randFrom('abcdefghijklmnopqrstuvwxyz0123456789', 12); store.set('device', deviceId); }
+let sbClient = null, chan = null, chanLive = false, chanRole = '', chanToken = 0;
+async function openChannel(code, role, onPing, onCount, onLive) {
+  const tok = ++chanToken;
+  await closeChannel(true); chanRole = role;
+  try {
+    await loadScript('vendor/supabase.js');
+    if (!sbClient) sbClient = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (tok !== chanToken) return;
+    const ch = sbClient.channel('bingo-' + code, { config: { broadcast: { self: false }, presence: { key: role === 'host' ? 'host' : deviceId } } });
+    ch.on('broadcast', { event: 'ping' }, m => onPing(m.payload));
+    if (onCount) ch.on('presence', { event: 'sync' }, () => onCount(Object.keys(ch.presenceState()).filter(k => k !== 'host').length));
+    ch.subscribe(st => { if (chan !== ch) return; chanLive = st === 'SUBSCRIBED'; if (chanLive) { ch.track({ role }).catch(() => {}); if (onLive) onLive(); } });
+    chan = ch;
+  } catch { chanLive = false; }
+}
+async function closeChannel(keepToken) {
+  if (!keepToken) chanToken++;
+  const ch = chan; chan = null; chanLive = false; chanRole = '';
+  if (ch && sbClient) { try { await sbClient.removeChannel(ch); } catch {} }
+}
+function ping(kind) { if (chan && chanLive) chan.send({ type: 'broadcast', event: 'ping', payload: { kind } }).catch(() => {}); }
 
 /* ---------- cards: every card number always gives the same card ---------- */
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -594,9 +670,15 @@ function speak(n) {
 /* ---------- host ---------- */
 const H = Object.assign({ called: [], pattern: 'line', custom: [], prize: '', game: 1, voice: 'fil' }, store.get('host', {}));
 H.called = (H.called || []).filter(n => Number.isInteger(n) && n >= 1 && n <= 75);
-const saveH = () => store.set('host', H);
+const saveH = d => { store.set('host', H); pushState(d); };
 let hostBuilt = false, autoSec = 0, autoLeft = 0, autoTimer = null, demoTimer = null, lastShown = null;
-function patternVariants() { const p = patById(H.pattern); return p.id === 'custom' ? (H.custom.length ? [H.custom] : PATTERNS[0].variants) : p.variants; }
+function variantsFor(pattern, custom) { const p = patById(pattern); return p.id === 'custom' ? (custom && custom.length ? [custom] : PATTERNS[0].variants) : p.variants; }
+function evalCard(no, calledArr, pattern, custom) {
+  const cells = makeCard(no), called = new Set(calledArr), have = i => cells[i] === 0 || called.has(cells[i]);
+  let best = null;
+  for (const v of variantsFor(pattern, custom)) { const miss = v.filter(i => !have(i)); if (!best || miss.length < best.miss.length) best = { v, miss }; }
+  return { cells, have, best, win: best.miss.length === 0 };
+}
 
 function buildHost() {
   hostBuilt = true;
@@ -614,7 +696,7 @@ function buildHost() {
   document.addEventListener('fullscreenchange', () => { $('#b-full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
   $('#s-auto').addEventListener('change', e => setAuto(+e.target.value));
   $('#s-voice').addEventListener('change', e => { H.voice = e.target.value; saveH(); loadVoice(H.voice); });
-  $('#h-prize').addEventListener('input', e => { H.prize = e.target.value; saveH(); });
+  $('#h-prize').addEventListener('input', e => { H.prize = e.target.value; saveH(700); });
   document.addEventListener('keydown', e => {
     if (view !== 'host' || anyDialogOpen() || e.repeat) return;
     const t = e.target.tagName;
@@ -622,6 +704,7 @@ function buildHost() {
   });
   $('#dc-form').addEventListener('submit', e => { e.preventDefault(); checkCard(); });
   $('#dp-use').addEventListener('click', useCustom);
+  addEventListener('online', () => { if (view === 'host') pushState(0); });
 }
 function renderHost(animate) {
   const called = new Set(H.called), last = H.called[H.called.length - 1];
@@ -646,7 +729,7 @@ function renderHost(animate) {
   $('#s-voice').value = H.voice; $('#s-auto').value = String(autoSec);
   $('#b-undo').disabled = !H.called.length;
   $('#b-draw').disabled = H.called.length >= 75;
-  renderPattern(); renderAutoNote();
+  renderPattern(); renderAutoNote(); renderWinners();
 }
 function renderPattern() {
   const p = patById(H.pattern), grid = $('#h-pat-grid');
@@ -688,20 +771,18 @@ function undo() {
 async function newGame() {
   if (H.called.length && !(await confirmDlg('Start a new game?', 'This clears all the called numbers. The pattern stays the same until you change it.', 'Start new game'))) return;
   if (H.called.length) H.game++;
-  H.called = []; saveH(); setAuto(0); voiceEl.pause(); renderHost(false);
+  H.called = []; winners = []; seenClaims.clear(); saveH(); setAuto(0); voiceEl.pause(); renderHost(false);
 }
 function openCheck() { $('#dc-out').replaceChildren(); $('#dc-no').value = ''; $('#dlg-check').showModal(); $('#dc-no').focus(); }
 function checkCard() {
   const out = $('#dc-out'), no = parseInt($('#dc-no').value, 10);
   if (!(no >= 1 && no <= 9999)) { out.replaceChildren(el('div', { class: 'verdict', text: 'Type a card number from 1 to 9999.' })); return; }
-  const cells = makeCard(no), called = new Set(H.called), have = i => cells[i] === 0 || called.has(cells[i]);
-  let best = null;
-  for (const v of patternVariants()) { const miss = v.filter(i => !have(i)); if (!best || miss.length < best.miss.length) best = { v, miss }; }
-  const inPat = new Set(best.v), win = best.miss.length === 0, p = patById(H.pattern);
+  const { cells, have, best, win } = evalCard(no, H.called, H.pattern, H.custom);
+  const inPat = new Set(best.v), p = patById(H.pattern), who = (winners.find(w => w.card === no && w.name) || {}).name;
   const grid = el('div', { class: 'cgrid' }, ...[...LET].map(L => el('div', { class: 'h', data: { l: L }, text: L })),
     ...cells.map((n, i) => el('div', { class: [have(i) ? 'hit' : '', inPat.has(i) ? 'inpat' : '', inPat.has(i) && !have(i) ? 'need' : ''].join(' ').trim(), text: n === 0 ? 'FREE' : n, style: n === 0 ? 'font-size:.8rem' : '' })));
   const verdict = win
-    ? el('div', { class: 'verdict win' }, el('b', { text: 'BINGO! Panalo!' }), `Card #${pad(no)} wins this game.`, el('small', { text: `Pattern: ${p.id === 'custom' ? 'Custom pattern' : p.name}. Game ${H.game}.` }))
+    ? el('div', { class: 'verdict win' }, el('b', { text: 'BINGO! Panalo!' }), who ? `${who} wins with card #${pad(no)}.` : `Card #${pad(no)} wins this game.`, el('small', { text: `Pattern: ${p.id === 'custom' ? 'Custom pattern' : p.name}. Game ${H.game}.` }))
     : el('div', { class: 'verdict' }, `Not yet. Card #${pad(no)} still needs ${best.miss.length} more.`, el('small', { text: 'The squares with a dashed gold border have not been called.' }));
   const legend = el('div', { class: 'legend' }, el('span', {}, el('i', { style: 'background:#FFFDF6' }), 'Called'), el('span', {}, el('i', { style: 'border:2px solid var(--gold)' }), 'Part of the pattern'));
   out.replaceChildren(verdict, grid, legend);
@@ -737,6 +818,83 @@ function useCustom() {
   H.custom = uniq(cells); H.pattern = 'custom'; saveH(); renderPattern(); $('#dlg-pattern').close();
 }
 
+/* ---------- host: room for the phones ---------- */
+const Rm = Object.assign({ code: '', key: '' }, store.get('room', {}));
+let roomOk = false, linkErr = false, ensuring = false, pushT = null, pushing = false, pushAgain = false, phones = 0, winners = [], claimsPrimed = false, hostTick = null;
+const seenClaims = new Set();
+const hostState = () => ({ called: H.called, pattern: H.pattern, custom: H.pattern === 'custom' ? H.custom : [], prize: H.prize.slice(0, 60), game: H.game });
+const saveRoom = () => rpc('bingo_host_save', { p_code: Rm.code, p_key: Rm.key, p_state: hostState() });
+function openHostChannel() { openChannel(Rm.code, 'host', m => { if (m && m.kind === 'claim') pollClaims(); }, c => { phones = c; renderRoom(); }, () => ping('state')); }
+async function ensureRoom() {
+  if (ensuring || roomOk) return; ensuring = true;
+  for (let i = 0; i < 6 && !roomOk; i++) {
+    if (!Rm.code) { Rm.code = randFrom('ABCDEFGHJKLMNPQRSTUVWXYZ', 4); Rm.key = randFrom('abcdefghijklmnopqrstuvwxyz0123456789', 28); }
+    try {
+      const res = await saveRoom();
+      if (res === 'ok') { store.set('room', Rm); roomOk = true; linkErr = false; }
+      else if (res === 'taken') Rm.code = '';
+      else break;
+    } catch { linkErr = true; break; }
+  }
+  ensuring = false; renderRoom();
+  if (roomOk && view === 'host') { openHostChannel(); pollClaims(); }
+}
+async function doPush() {
+  if (view !== 'host') return;
+  if (!roomOk) { ensureRoom(); return; }
+  if (pushing) { pushAgain = true; return; }
+  pushing = true;
+  try { if (await saveRoom() === 'ok') { ping('state'); if (linkErr) { linkErr = false; renderRoom(); } } }
+  catch { if (!linkErr) { linkErr = true; renderRoom(); } }
+  pushing = false;
+  if (pushAgain) { pushAgain = false; doPush(); }
+}
+function pushState(delay = 120) { if (view !== 'host') return; clearTimeout(pushT); pushT = setTimeout(doPush, delay); }
+async function pollClaims() {
+  if (!roomOk || view !== 'host') return;
+  let d; try { d = await rpc('bingo_room_get', { p_code: Rm.code }); } catch { return; }
+  if (!d) { roomOk = false; ensureRoom(); return; }
+  const fresh = [];
+  for (const c of (Array.isArray(d.claims) ? d.claims : [])) {
+    if (c.game !== H.game || !(c.card >= 1 && c.card <= 9999)) continue;
+    const k = c.game + ':' + c.card; if (seenClaims.has(k)) continue;
+    if (!evalCard(c.card, H.called, H.pattern, H.custom).win) continue;
+    seenClaims.add(k);
+    const w = { card: c.card, name: String(c.name || '').slice(0, 24) }; winners.push(w); if (claimsPrimed) fresh.push(w);
+  }
+  claimsPrimed = true; renderWinners();
+  if (!fresh.length) return;
+  setAuto(0);
+  const w = fresh[0];
+  if (!anyDialogOpen()) { $('#dc-no').value = pad(w.card); $('#dlg-check').showModal(); checkCard(); }
+  else { toast(`Another bingo: ${w.name ? w.name + ', ' : ''}card #${pad(w.card)}.`); if (H.voice !== 'off') fanfare(); }
+}
+function renderWinners() { $('#h-winners').textContent = winners.length ? 'Bingo: ' + winners.map(w => (w.name ? w.name + ' ' : '') + '#' + pad(w.card)).join(', ') : ''; }
+function renderRoom() {
+  if (!hostBuilt) return;
+  const base = location.origin + location.pathname, shown = (location.host + location.pathname).replace(/\/(index\.html)?$/, '');
+  const url = roomOk ? `${base}?room=${Rm.code}#play` : `${base}#play`, box = $('#h-qr');
+  if (window.qrcode && box.dataset.url !== url) {
+    const q = window.qrcode(0, 'Q'); q.addData(url); q.make();
+    const m = q.getModuleCount(); let d = '';
+    for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) if (q.isDark(r, c)) d += `M${c + 3} ${r + 3}h1v1h-1z`;
+    box.innerHTML = `<svg viewBox="0 0 ${m + 6} ${m + 6}" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`;
+    box.dataset.url = url;
+  }
+  $('#h-room').textContent = roomOk ? 'Room ' + Rm.code : 'Scan to get a card';
+  $('#h-room-note').textContent = roomOk
+    ? (linkErr ? 'No internet. Phones catch up when it is back.' : `${shown} · ${phones} phone${phones === 1 ? '' : 's'} linked`)
+    : (linkErr || navigator.onLine === false ? 'Phones are not linked: no internet. The game still works.' : 'Linking phones…');
+}
+function startHostLink() {
+  loadScript('vendor/qrcode.js').then(renderRoom).catch(() => {});
+  renderRoom();
+  if (roomOk) { openHostChannel(); pushState(0); } else ensureRoom();
+  clearInterval(hostTick);
+  hostTick = setInterval(() => { if (view !== 'host' || document.hidden) return; if (!roomOk) ensureRoom(); else pollClaims(); }, 5000);
+}
+function stopHostLink() { clearInterval(hostTick); hostTick = null; clearTimeout(pushT); if (chanRole === 'host') closeChannel(); }
+
 /* ---------- player ---------- */
 const P = Object.assign({ cards: [] }, store.get('player', {}));
 P.cards = (P.cards || []).filter(c => c && c.no >= 1 && c.no <= 9999).map(c => ({ no: c.no, marks: (c.marks || []).filter(i => i >= 0 && i < 25 && i !== 12) }));
@@ -757,7 +915,7 @@ function buildPlay() {
       const k = +cell.dataset.k, on = !c.marks.includes(k);
       c.marks = on ? [...c.marks, k] : c.marks.filter(m => m !== k);
       cell.setAttribute('aria-pressed', String(on)); saveP(); navigator.vibrate?.(12);
-    } else if (act === 'bingo') { $('#cl-no').textContent = 'Card #' + pad(c.no); $('#dlg-claim').showModal(); fanfare(); confetti(); navigator.vibrate?.([60, 40, 120]); }
+    } else if (act === 'bingo') claimBingo(c);
     else if (act === 'clear') { if (c.marks.length && await confirmDlg('Clear this card?', 'This removes all your marks so you can use the card for the next game.', 'Clear marks')) { c.marks = []; saveP(); renderPlay(); } }
     else if (act === 'change') { editing = i; $('#ca-no').value = ''; $('#dlg-card').showModal(); $('#ca-no').focus(); }
     else if (act === 'remove') { if (await confirmDlg('Remove this card?', `Card #${pad(c.no)} and its marks will be taken off this phone.`, 'Remove card')) { P.cards.splice(i, 1); saveP(); renderPlay(); } }
@@ -769,9 +927,103 @@ function buildPlay() {
     P.cards[editing] = { no, marks: [] }; saveP(); $('#dlg-card').close(); renderPlay();
   });
   $('#ca-random').addEventListener('click', () => { P.cards[editing] = { no: randCard(), marks: [] }; saveP(); $('#dlg-card').close(); renderPlay(); });
+  $('#pj-form').addEventListener('submit', e => { e.preventDefault(); joinRoom($('#pj-code').value); });
+  $('#pl-leave').addEventListener('click', () => leaveRoom());
+  $('#pl-name').addEventListener('input', e => { L.name = e.target.value.slice(0, 24); saveL(); });
+}
+
+/* ---------- player: follow the host ---------- */
+const L = Object.assign({ code: '', name: '', game: null }, store.get('link', {}));
+const saveL = () => store.set('link', L);
+let live = null, phoneTick = null, lastFetch = 0, fetching = false;
+async function fetchRoom() {
+  if (!L.code || fetching) return;
+  fetching = true;
+  try {
+    const d = await rpc('bingo_room_get', { p_code: L.code }); lastFetch = Date.now();
+    if (d && d.state) applyRoom(d.state);
+    else if (!live) { toast('Room not found. Check the code on the TV.'); leaveRoom(); }
+  } catch { lastFetch = Date.now(); if (!live) toast('Could not reach the host screen. Check your internet.'); }
+  fetching = false;
+}
+function applyRoom(s) {
+  const st = {
+    called: Array.isArray(s.called) ? s.called.filter(v => Number.isInteger(v) && v >= 1 && v <= 75) : [],
+    pattern: String(s.pattern || 'line'),
+    custom: Array.isArray(s.custom) ? s.custom.filter(v => Number.isInteger(v) && v >= 0 && v < 25) : [],
+    prize: String(s.prize || '').slice(0, 60),
+    game: Number.isInteger(s.game) ? s.game : 1
+  };
+  if (live && JSON.stringify(live) === JSON.stringify(st)) return;
+  const grew = !!live && st.game === live.game && st.called.length > live.called.length;
+  if (L.game !== null && L.game !== st.game) { P.cards.forEach(c => { c.marks = []; }); saveP(); toast('New game! Your marks were cleared.'); }
+  L.game = st.game; saveL(); live = st;
+  if (grew) navigator.vibrate?.(25);
+  renderLive(grew);
+  if (view === 'play') renderPlay();
+}
+function renderLive(animate) {
+  const on = !!(L.code && live);
+  $('#p-join').hidden = !!L.code; $('#p-linked').hidden = !L.code; $('#p-live').hidden = !on; $('#p-all').hidden = !on;
+  $('#p-tip').textContent = on ? 'Called numbers get a gold ring on your card. Tap to mark them.' : 'Listen to the caller. Tap a number when it is called. Tap again to undo.';
+  $('#pl-code').textContent = L.code;
+  if (document.activeElement !== $('#pl-name')) $('#pl-name').value = L.name;
+  const pz = $('#p-prize'); pz.hidden = !(on && live.prize); pz.textContent = on ? 'Prize: ' + live.prize : '';
+  if (!on) return;
+  const last = live.called[live.called.length - 1], ball = $('#pl-ball');
+  if (last) {
+    ball.classList.remove('empty'); ball.dataset.l = letterOf(last);
+    $('.ball-l', ball).textContent = letterOf(last); $('.ball-n', ball).textContent = last;
+    if (animate) { ball.classList.remove('pop'); void ball.offsetWidth; ball.classList.add('pop'); }
+  } else { ball.classList.add('empty'); delete ball.dataset.l; $('.ball-l', ball).textContent = ''; $('.ball-n', ball).textContent = 'Ready'; }
+  $('#pl-count').textContent = `Game ${live.game} · ${live.called.length} of 75 called`;
+  $('#pl-recent').replaceChildren(...live.called.slice(0, -1).slice(-4).reverse().map(ballEl));
+  const p = patById(live.pattern);
+  miniGrid($('#pl-pat'), p.id === 'custom' ? [...live.custom, 12] : p.demo ? p.demo[0] : p.variants[0]);
+  $('#pl-pat-name').textContent = p.id === 'custom' ? 'Custom pattern' : p.name;
+  $('#pl-all').replaceChildren(...[...LET].map((Lt, i) => {
+    const ns = live.called.filter(v => Math.floor((v - 1) / 15) === i).sort((a, b) => a - b);
+    return el('p', {}, el('b', { text: Lt }), ns.length ? ns.join('  ') : 'none yet');
+  }));
+}
+async function joinRoom(raw) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (code.length !== 4) { toast('The room code has 4 letters. It is on the TV.'); return; }
+  if (L.code !== code) { L.code = code; L.game = null; live = null; }
+  saveL(); renderLive();
+  await fetchRoom();
+  if (!L.code || view !== 'play') return;
+  openChannel(code, 'phone', m => { if (m && m.kind === 'state') setTimeout(fetchRoom, Math.random() * 700); });
+}
+function leaveRoom() {
+  L.code = ''; L.game = null; live = null; saveL(); closeChannel();
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+  renderLive(); if (view === 'play') renderPlay();
+}
+function startPhoneLink() {
+  const q = new URLSearchParams(location.search).get('room');
+  renderLive();
+  if (q || L.code) joinRoom(q || L.code);
+  clearInterval(phoneTick);
+  phoneTick = setInterval(() => { if (!L.code || document.hidden || view !== 'play') return; if (Date.now() - lastFetch > (chanLive ? 12000 : 3000)) fetchRoom(); }, 1500);
+}
+function stopPhoneLink() { clearInterval(phoneTick); phoneTick = null; if (chanRole === 'phone') closeChannel(); }
+async function claimBingo(c) {
+  const show = msg => { $('#cl-no').textContent = 'Card #' + pad(c.no); $('#cl-msg').textContent = msg; $('#dlg-claim').showModal(); fanfare(); confetti(); navigator.vibrate?.([60, 40, 120]); };
+  if (!(L.code && live)) { show('Show this card number to the host so they can check it.'); return; }
+  await fetchRoom();
+  const r = evalCard(c.no, live.called, live.pattern, live.custom), p = patById(live.pattern);
+  if (!r.win) { toast(`Not yet. Card #${pad(c.no)} needs ${r.best.miss.length} more for ${p.id === 'custom' ? 'the pattern' : p.name}.`); navigator.vibrate?.(80); return; }
+  show('Sending your bingo to the host screen…');
+  try {
+    const res = await rpc('bingo_claim', { p_code: L.code, p_card: c.no, p_name: L.name });
+    ping('claim');
+    $('#cl-msg').textContent = res === 'ok' ? 'Your bingo is on the host screen. Shout it too!' : 'Show this card number to the host so they can check it.';
+  } catch { $('#cl-msg').textContent = 'Could not reach the host screen. Show this card number to the host.'; }
 }
 function renderPlay() {
   if (!P.cards.length) { P.cards.push({ no: randCard(), marks: [] }); saveP(); }
+  const liveCalled = new Set(L.code && live ? live.called : []);
   $('#p-add').hidden = P.cards.length >= 4;
   $('#p-cards').replaceChildren(...P.cards.map((c, i) => {
     const cells = makeCard(c.no), marks = new Set(c.marks);
@@ -780,7 +1032,7 @@ function renderPlay() {
       el('div', { class: 'pgrid' }, ...[...LET].map(L => el('div', { class: 'h', data: { l: L }, text: L })),
         ...cells.map((n, k) => n === 0
           ? el('button', { class: 'pc free', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Free square', tabindex: '-1', text: 'FREE' })
-          : el('button', { class: 'pc', type: 'button', 'aria-pressed': String(marks.has(k)), 'aria-label': `${LET[k % 5]} ${n}`, data: { k }, text: n }))),
+          : el('button', { class: liveCalled.has(n) ? 'pc called' : 'pc', type: 'button', 'aria-pressed': String(marks.has(k)), 'aria-label': `${LET[k % 5]} ${n}${liveCalled.has(n) ? ', called' : ''}`, data: { k }, text: n }))),
       el('footer', {},
         el('button', { class: 'btn primary big', type: 'button', data: { act: 'bingo' }, text: 'I have BINGO!' }),
         el('button', { class: 'btn', type: 'button', data: { act: 'clear' }, text: 'Clear marks' }),
@@ -832,15 +1084,16 @@ let view = 'home', wake = null;
 async function keepAwake(on) {
   try { if (on && !wake && 'wakeLock' in navigator) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } else if (!on && wake) { await wake.release(); wake = null; } } catch {}
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && (view === 'host' || view === 'play')) keepAwake(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (view === 'host' || view === 'play') keepAwake(true); if (view === 'play') fetchRoom(); });
 function route() {
   const h = location.hash.replace('#', '');
   view = ['host', 'play', 'print'].includes(h) ? h : 'home';
   $$('.view').forEach(v => { v.hidden = v.id !== 'v-' + view; });
   $$('dialog[open]').forEach(d => d.close()); stopConfetti();
-  if (view !== 'host') setAuto(0);
-  if (view === 'host') { if (!hostBuilt) buildHost(); renderHost(false); loadVoice(H.voice); }
-  if (view === 'play') { if (!playBuilt) buildPlay(); renderPlay(); }
+  if (view !== 'host') { setAuto(0); stopHostLink(); }
+  if (view !== 'play') stopPhoneLink();
+  if (view === 'host') { if (!hostBuilt) buildHost(); renderHost(false); loadVoice(H.voice); startHostLink(); }
+  if (view === 'play') { if (!playBuilt) buildPlay(); renderPlay(); startPhoneLink(); }
   if (view === 'print') { if (!printBuilt) buildPrint(); renderPrint(); }
   keepAwake(view === 'host' || view === 'play');
   drawBunting(); scrollTo(0, 0);
