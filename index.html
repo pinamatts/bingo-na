@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en" data-theme="fiesta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bingo Na! Party bingo for the barkada</title>
+<meta name="description" content="Free party bingo. One screen calls the numbers, everyone plays on their phone or on paper, and the host checks winners by card number.">
+<meta name="theme-color" content="#0E1630">
+<meta property="og:title" content="Bingo Na! Party bingo for the barkada">
+<meta property="og:description" content="One screen calls the numbers. Everyone plays on their phone or on paper.">
+<meta property="og:image" content="https://pinamatts.github.io/bingo-na/og.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Fredoka";src:url(fonts/fredoka.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  --bg:#0E1630;--bg2:#131D3D;--card:#18223F;--line:#2B3966;--ink:#F6F1E4;--muted:#A9B3D1;--dim:#7C88AD;
+  --gold:#FFC93C;--gold-deep:#B98A12;--gold-ink:#1C1400;
+  --B:#2F7BEA;--I:#E23D4B;--N:#F4EFE0;--G:#1E9A52;--O:#F5A623;
+  --f1:#E63946;--f2:#FFC93C;--f3:#2A9DF4;--f4:#2DBE6C;--f5:#FF6FB5;--f6:#FF8A3D;
+  --display:"Fredoka",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+[data-theme=pasko]{
+  --bg:#0E1F19;--bg2:#12271F;--card:#173029;--line:#2C4C41;--muted:#B4C8BD;--dim:#86A093;
+  --f1:#D62839;--f2:#F2C14E;--f3:#1E9A52;--f4:#D62839;--f5:#F2C14E;--f6:#1E9A52;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);min-height:100dvh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 55% at 50% -12%,rgba(255,201,60,.11),transparent 62%)}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+[hidden]{display:none!important}
+.view{position:relative;min-height:100dvh}
+.bunting{height:40px;line-height:0;overflow:hidden}
+.bunting svg{display:block}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+
+/* buttons and fields */
+.btn{font:600 1rem/1.1 var(--display);min-height:48px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .12s ease,border-color .15s ease,background .15s ease;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);box-shadow:0 4px 0 var(--gold-deep)}
+.btn.primary:hover{border-color:#FFE08A}
+.btn.primary:active{box-shadow:0 1px 0 var(--gold-deep);transform:translateY(3px)}
+.btn.danger{border-color:#7A2A33;color:#FFB9BF}
+.btn.big{min-height:60px;font-size:1.25rem;padding:0 26px}
+.btn kbd{font:600 .72rem var(--body);padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.16)}
+.field{display:grid;gap:6px;font:600 .9rem var(--display);color:var(--muted)}
+.field input,.field select,.sel select{font:500 1rem var(--body);min-height:48px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.sel{display:inline-flex;align-items:center;gap:8px;font:600 .95rem var(--display);color:var(--muted);white-space:nowrap}
+.linkbtn{background:none;border:0;color:var(--muted);font:600 .95rem var(--display);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;padding:0 6px}
+.brand{font:700 1.5rem/1 var(--display);text-decoration:none;color:var(--ink);letter-spacing:.01em}
+.brand i{font-style:normal;color:var(--gold)}
+.chip{font:600 .9rem var(--display);padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+
+/* made-by credit, on every screen */
+.credit{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;font:500 .78rem var(--body);color:var(--dim);opacity:.92}
+.credit a{display:inline-flex;align-items:center;min-height:32px;opacity:.82;transition:opacity .15s}
+.credit a:hover{opacity:1}
+.credit img{display:block;height:20px;width:auto}
+.credit img.ts{height:24px;margin:0 -6px}
+
+/* balls */
+.ball{--c:var(--line);container-type:inline-size;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 26%,color-mix(in srgb,var(--c) 62%,#fff) 0,var(--c) 46%,color-mix(in srgb,var(--c) 58%,#000) 100%);
+  box-shadow:0 .08em .3em rgba(0,0,0,.4),inset 0 -6cqw 12cqw rgba(0,0,0,.22)}
+.ball-face{width:64%;aspect-ratio:1;border-radius:50%;background:#FFFDF6;color:#14151A;display:grid;place-content:center;justify-items:center;box-shadow:inset 0 0 0 2.2cqw color-mix(in srgb,var(--c) 80%,#000),0 0 0 1cqw rgba(255,255,255,.35)}
+.ball-l{font:700 15cqw/1 var(--display)}
+.ball-n{font:700 33cqw/.95 var(--display)}
+[data-l=B]{--c:var(--B)}[data-l=I]{--c:var(--I)}[data-l=N]{--c:var(--N)}[data-l=G]{--c:var(--G)}[data-l=O]{--c:var(--O)}
+.ball.empty .ball-face{background:color-mix(in srgb,var(--card) 70%,#fff 6%);color:var(--muted);box-shadow:inset 0 0 0 2.2cqw var(--line)}
+.ball.empty .ball-n{font-size:12.5cqw;white-space:nowrap}
+@keyframes drop{0%{transform:translateY(-10%) scale(.72) rotate(-22deg)}60%{transform:translateY(2%) scale(1.04) rotate(4deg)}100%{transform:none}}
+.ball.pop{animation:drop .42s cubic-bezier(.2,.9,.3,1.2)}
+
+/* home */
+#v-home{display:flex;flex-direction:column}
+.home-wrap{width:min(1040px,100%);margin:0 auto;padding:18px 20px 28px;flex:1;display:flex;flex-direction:column;gap:28px}
+.hero{display:grid;justify-items:center;text-align:center;gap:14px;padding-top:8px}
+.hero-balls{display:flex;gap:clamp(6px,1.6vw,14px)}
+.hero-balls .ball{width:clamp(54px,13vw,104px)}
+.hero-balls .ball:nth-child(odd){transform:translateY(6px) rotate(-5deg)}
+.hero-balls .ball:nth-child(even){transform:translateY(-4px) rotate(6deg)}
+.hero h1{font:700 clamp(2.6rem,8vw,4.6rem)/1 var(--display)}
+.hero h1 i{font-style:normal;color:var(--gold)}
+.hero .lede{max-width:34rem;color:var(--muted);font-size:1.08rem}
+.choices{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px}
+.choice{display:grid;gap:6px;align-content:start;padding:20px;border-radius:20px;background:var(--card);border:2px solid var(--line);text-decoration:none;transition:transform .15s ease,border-color .15s ease}
+.choice:hover{transform:translateY(-2px);border-color:var(--muted)}
+.choice strong{font:700 1.4rem/1.15 var(--display)}
+.choice span{color:var(--muted);font-size:.96rem}
+.choice em{font:600 .8rem var(--display);font-style:normal;color:var(--gold);text-transform:uppercase;letter-spacing:.08em}
+.choice.main{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);box-shadow:0 6px 0 var(--gold-deep)}
+.choice.main span{color:#4A3A07}
+.choice.main em{color:#6B5200}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:0;margin:0;list-style:none;counter-reset:s}
+.how li{counter-increment:s;padding-left:46px;position:relative;color:var(--muted);font-size:.95rem}
+.how li::before{content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:2px solid var(--line);color:var(--ink);font:700 1rem var(--display)}
+.how b{display:block;color:var(--ink);font:600 1.02rem var(--display)}
+.home-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:8px}
+@media (max-width:820px){.choices{grid-template-columns:1fr}.how{grid-template-columns:1fr 1fr}.home-foot{justify-content:center}}
+@media (max-width:480px){.how{grid-template-columns:1fr}}
+
+/* host */
+#v-host{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100dvh;padding:0 clamp(12px,1.6vw,26px) 10px;gap:clamp(8px,1.2vh,14px)}
+#v-host .bunting{margin:0 calc(clamp(12px,1.6vw,26px) * -1)}
+.h-top{display:flex;align-items:center;gap:14px;min-width:0}
+.prize{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font:600 .95rem var(--display);color:var(--gold)}
+.prize input{flex:1;min-width:0;min-height:44px;border:0;border-bottom:2px dashed var(--line);background:transparent;color:var(--ink);font:600 clamp(1rem,2.2vh,1.5rem) var(--display);padding:0 4px}
+.prize input::placeholder{color:var(--dim);font-weight:500}
+.status{font:500 .82rem var(--body);color:var(--dim);white-space:nowrap}
+.h-stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.05fr);gap:clamp(10px,1.6vw,24px);min-height:0}
+.stage-ball{container-type:size;display:grid;place-items:center;min-height:0}
+.stage-ball .ball{width:min(96cqw,96cqh)}
+.stage-info{display:grid;align-content:center;gap:clamp(6px,1.4vh,16px);min-width:0}
+.count{font:500 clamp(1rem,2.4vh,1.5rem) var(--display);color:var(--muted)}
+.count b{font:700 clamp(2.2rem,7vh,4.6rem)/1 var(--display);color:var(--ink);margin-right:.15em}
+.auto-note{font:600 .95rem var(--display);color:var(--gold);min-height:1.4em}
+.stage-info h2,.panel h2{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+.recent{display:flex;gap:clamp(6px,.8vw,12px);min-height:clamp(44px,8vh,84px)}
+.recent .ball{width:clamp(44px,8vh,84px);flex:none}
+.recent .none{color:var(--dim);align-self:center}
+.stage-side{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1vw,16px);min-height:0;align-content:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(10px,1.4vh,16px);display:grid;gap:8px;justify-items:center;text-align:center;align-content:start;min-width:0}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:min(100%,clamp(84px,15vh,150px));aspect-ratio:1}
+.mini i{border-radius:4px;background:var(--bg);border:1px solid var(--line)}
+.mini i.on{background:var(--gold);border-color:var(--gold)}
+.mini i.free{background:var(--gold);border-color:var(--gold);position:relative}
+.mini i.free::after{content:"";position:absolute;inset:28%;border-radius:50%;background:var(--gold-ink)}
+.pat-name{font:700 clamp(1rem,2.3vh,1.3rem)/1.15 var(--display)}
+.pat-note{font-size:.8rem;color:var(--muted);line-height:1.3}
+.panel .btn{min-height:40px;font-size:.88rem;padding:0 12px}
+.qr img{width:min(100%,clamp(84px,17vh,170px));aspect-ratio:1;border-radius:10px;display:block;background:#fff;padding:5px}
+.qr b{font:700 clamp(.95rem,2.1vh,1.2rem)/1.15 var(--display)}
+.qr span{font:500 .74rem var(--body);color:var(--muted);word-break:break-all}
+.board{display:grid;gap:clamp(3px,.45vw,7px);grid-template-columns:1.15fr repeat(15,1fr);grid-template-rows:repeat(5,clamp(28px,6vh,70px))}
+.bl,.bc{display:grid;place-items:center;border-radius:clamp(6px,.7vw,12px);font:700 clamp(.95rem,3.1vh,2.1rem)/1 var(--display)}
+.bl{grid-row:calc(var(--l) + 1);grid-column:1;background:var(--c);color:#fff}
+.bl[data-l=N],.bc.on[data-l=N]{color:#1B1C22}
+.bl[data-l=O],.bc.on[data-l=O]{color:#201500}
+.bc{grid-row:calc(var(--l) + 1);grid-column:calc(var(--n) + 2);background:var(--card);color:var(--dim);font-weight:600;transition:background .25s ease,color .25s ease,transform .25s ease}
+.bc.on{background:var(--c);color:#fff}
+.bc.last{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--gold);transform:scale(1.06);z-index:1}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls .grow{flex:1}
+.controls .credit{justify-content:flex-end}
+@media (max-width:900px){
+  #v-host{display:flex;flex-direction:column;height:auto;min-height:100dvh;padding-bottom:16px}
+  .h-top{flex-wrap:wrap}.prize{flex-basis:100%;order:3}
+  .h-stage{display:contents}
+  .stage-info{order:2}.stage-side{order:5}
+  .stage-ball{height:min(64vw,300px)}
+  .stage-info{justify-items:center;text-align:center}
+  .controls{order:3}.board{order:4}
+  .controls .btn.primary{flex-basis:100%}
+  .controls .grow{display:none}.controls .credit{flex-basis:100%;justify-content:center;order:9}
+  .board{grid-template-columns:repeat(5,1fr);grid-template-rows:none;grid-auto-rows:40px}
+  .bl{grid-row:1;grid-column:calc(var(--l) + 1)}
+  .bc{grid-row:calc(var(--n) + 2);grid-column:calc(var(--l) + 1)}
+}
+
+/* dialogs */
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--bg2);color:var(--ink);padding:22px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(4,8,20,.72)}
+dialog h2{font:700 1.5rem/1.15 var(--display);margin-bottom:6px}
+dialog p{color:var(--muted)}
+.dlg-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px}
+.row .field{flex:1;min-width:140px}
+.verdict{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--card);border:2px solid var(--line);font:600 1.1rem/1.3 var(--display)}
+.verdict.win{background:#12351F;border-color:#2DBE6C;color:#D9FFE7}
+.verdict.win b{display:block;font-size:1.8rem;color:#fff}
+.verdict small{display:block;font:400 .9rem var(--body);color:var(--muted);margin-top:2px}
+.cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(100%,340px,40dvh);margin:14px auto 0}
+.cgrid>*{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;font:700 1.25rem var(--display);background:var(--card);color:var(--dim);border:2px solid transparent}
+.cgrid .h{aspect-ratio:auto;height:34px;background:var(--c);color:#fff}
+.cgrid .h[data-l=N]{color:#1B1C22}.cgrid .h[data-l=O]{color:#201500}
+.cgrid .hit{background:#FFFDF6;color:#14151A}
+.cgrid .inpat{border-color:var(--gold)}
+.cgrid .need{border-style:dashed}
+.legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.pat-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.pat-opt{display:grid;gap:6px;justify-items:center;padding:12px 8px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:600 .92rem/1.15 var(--display);min-height:44px}
+.pat-opt[aria-pressed=true]{border-color:var(--gold)}
+.pat-opt .mini{width:64px}
+.editor{display:grid;grid-template-columns:repeat(5,48px);gap:5px;justify-content:center;margin-top:14px}
+.editor button{width:48px;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--bg);cursor:pointer}
+.editor button[aria-pressed=true]{background:var(--gold);border-color:var(--gold)}
+.editor button.free{background:var(--gold);border-color:var(--gold);cursor:default}
+@media (max-width:480px){.pat-list{grid-template-columns:1fr 1fr}}
+#dlg-claim{text-align:center;background:var(--gold);color:var(--gold-ink);border:0}
+#dlg-claim h2{font-size:clamp(3.4rem,20vw,6rem);line-height:1;margin:6px 0}
+#dlg-claim .num{font:700 clamp(2rem,11vw,3.4rem)/1 var(--display)}
+#dlg-claim p{color:#4A3A07;margin-top:10px;font-weight:500}
+#dlg-claim .btn{background:var(--gold-ink);color:#fff;border-color:var(--gold-ink)}
+
+/* player */
+.p-wrap{width:min(520px,100%);margin:0 auto;padding:8px 14px 28px;display:grid;gap:16px}
+.p-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.p-tip{color:var(--muted);font-size:.95rem;text-align:center}
+.pcard{background:#FFFDF6;color:#14151A;border-radius:22px;padding:14px;display:grid;gap:10px;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+.pcard header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pcard h2{font:700 1.25rem var(--display)}
+.pcard .linkbtn{color:#4B5063}
+.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pgrid .h{display:grid;place-items:center;height:42px;border-radius:12px;background:var(--c);color:#fff;font:700 1.5rem var(--display)}
+.pgrid .h[data-l=N]{background:#3A3D4A}
+.pgrid .h[data-l=O]{color:#201500}
+.pc{position:relative;aspect-ratio:1;border-radius:14px;border:2px solid #D9D3C2;background:#fff;color:#14151A;font:700 clamp(1.3rem,7vw,2rem)/1 var(--display);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pc::after{content:"";position:absolute;inset:7%;border-radius:50%;background:rgba(226,61,75,.6);transform:scale(0) rotate(-20deg);transition:transform .16s cubic-bezier(.2,.9,.3,1.4);mix-blend-mode:multiply}
+.pc[aria-pressed=true]::after{transform:scale(1) rotate(0)}
+.pc.free{font-size:clamp(.7rem,3.4vw,.95rem);letter-spacing:.06em;cursor:default}
+.pcard footer{display:flex;gap:8px;flex-wrap:wrap}
+.pcard footer .btn.primary{flex:1 1 100%}
+.pcard footer .btn:not(.primary){flex:1;background:#F1ECDD;border-color:#D9D3C2;color:#14151A;font-size:.92rem;min-height:44px}
+
+/* print */
+.pr-wrap{width:min(900px,100%);margin:0 auto;padding:8px 16px 30px;display:grid;gap:16px}
+.pr-form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.pr-go{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pr-go p{color:var(--muted);font-size:.95rem}
+.sheet-scroll{overflow:auto;border-radius:12px}
+.page{width:190mm;height:255mm;background:#fff;color:#111;display:grid;gap:5mm;margin:0 auto 8mm;padding:0}
+[data-per="2"] .page{grid-template:repeat(2,1fr)/1fr}
+[data-per="4"] .page{grid-template:repeat(2,1fr)/repeat(2,1fr)}
+[data-per="6"] .page{grid-template:repeat(3,1fr)/repeat(2,1fr)}
+.pc-wrap{container-type:size;border:.35mm dashed #9A9A9A;border-radius:3mm;display:grid;place-items:center;min-width:0;min-height:0}
+.pc-in{--u:min(18cqw,13.6cqh);width:calc(var(--u) * 5);display:grid;gap:calc(var(--u) * .1)}
+.pc-title{font:700 calc(var(--u) * .34)/1.2 var(--display);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-grid{display:grid;grid-template-columns:repeat(5,1fr);border:.5mm solid #111;border-radius:2mm;overflow:hidden}
+.pc-grid>*{aspect-ratio:1;display:grid;place-items:center;border:.2mm solid #111;font:600 calc(var(--u) * .46)/1 var(--display)}
+.pc-grid .h{aspect-ratio:auto;height:calc(var(--u) * .8);color:#fff;background:var(--c);font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pc-grid .h[data-l=N]{background:#3A3D4A}
+.pc-grid .free{font-size:calc(var(--u) * .2);letter-spacing:.05em}
+.pc-foot{display:flex;justify-content:space-between;gap:2mm;font:600 calc(var(--u) * .17)/1.2 var(--body);color:#222}
+.pc-foot span:last-child{font-weight:400;color:#666}
+@media (max-width:720px){.pr-form{grid-template-columns:1fr 1fr}.pr-form .field:first-child{grid-column:1/-1}}
+@page{margin:10mm}
+@media print{
+  html,body{background:#fff!important}
+  body::before,.noprint,.view:not(#v-print),dialog,#toast,#confetti{display:none!important}
+  .view{min-height:0}.pr-wrap{display:block;width:auto;padding:0}.sheet-scroll{overflow:visible}
+  .page{margin:0;break-after:page}.page:last-child{break-after:auto}
+}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#FFFDF6;color:#14151A;font:600 .95rem var(--display);padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:50;max-width:calc(100vw - 24px);text-align:center}
+#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;background:transparent;border:0;padding:0;margin:0;max-width:none;max-height:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<main id="v-home" class="view">
+  <div class="bunting" aria-hidden="true"></div>
+  <div class="home-wrap">
+    <header class="hero">
+      <div class="hero-balls" aria-hidden="true">
+        <div class="ball" data-l="B"><div class="ball-face"><span class="ball-n">B</span></div></div>
+        <div class="ball" data-l="I"><div class="ball-face"><span class="ball-n">I</span></div></div>
+        <div class="ball" data-l="N"><div class="ball-face"><span class="ball-n">N</span></div></div>
+        <div class="ball" data-l="G"><div class="ball-face"><span class="ball-n">G</span></div></div>
+        <div class="ball" data-l="O"><div class="ball-face"><span class="ball-n">O</span></div></div>
+      </div>
+      <h1>Bingo <i>Na!</i></h1>
+      <p class="lede">Party bingo for the barkada, the family and the office. One screen calls the numbers. Everyone plays on their phone or on paper.</p>
+    </header>
+    <nav class="choices" aria-label="Choose what to do">
+      <a class="choice main" href="#host"><em>For the emcee</em><strong>Host the game</strong><span>Open this on the laptop or TV. You draw the numbers, set the winning pattern and check the winners.</span></a>
+      <a class="choice" href="#play"><em>For the guests</em><strong>Play on my phone</strong><span>Get a bingo card and tap each number as it is called.</span></a>
+      <a class="choice" href="#print"><em>For the table</em><strong>Print paper cards</strong><span>Numbered cards, ready to print or save as a PDF.</span></a>
+    </nav>
+    <ol class="how" aria-label="How a game runs">
+      <li><b>Put the host screen on the TV</b>Guests scan the QR code to get a card, or you hand out printed ones.</li>
+      <li><b>Pick the pattern and the prize</b>Any line, four corners, letter X, blackout, or draw your own.</li>
+      <li><b>Draw the numbers</b>The caller reads each one out loud, in Filipino or in English.</li>
+      <li><b>Check the winner</b>Type the card number. The screen shows if it is a real bingo.</li>
+    </ol>
+    <footer class="home-foot">
+      <button class="btn" id="b-theme" type="button">Theme: Fiesta</button>
+      <p class="credit">Made by
+        <a href="https://www.facebook.com/profile.php?id=61596092735265" target="_blank" rel="noopener"><img class="ts" src="img/techsocials-white.svg" alt="TechSocials" width="96" height="24"></a>
+        and
+        <a href="https://cebuexpress.com" target="_blank" rel="noopener"><img src="img/cebuexpress-white.png" alt="Cebu Express" width="86" height="20"></a>
+      </p>
+    </footer>
+  </div>
+</main>
+
+<!-- HOST -->
+<main id="v-host" class="view" hidden>
+  <div class="bunting" aria-hidden="true"></div>
+  <header class="h-top">
+    <a class="brand" href="#home" title="Back to the start">Bingo <i>Na!</i></a>
+    <span class="chip" id="h-game">Game 1</span>
+    <label class="prize"><span>Prize</span><input id="h-prize" type="text" maxlength="60" placeholder="Type the prize for this game" autocomplete="off"></label>
+    <span class="status" id="voice-status" role="status"></span>
+  </header>
+  <section class="h-stage">
+    <div class="stage-ball"><div class="ball empty" id="h-ball" aria-live="polite"><div class="ball-face"><span class="ball-l"></span><span class="ball-n">Game na!</span></div></div></div>
+    <div class="stage-info">
+      <p class="count"><b id="h-count">0</b>of 75 called</p>
+      <p class="auto-note" id="h-auto-note" role="status"></p>
+      <h2>Last numbers</h2>
+      <div class="recent" id="h-recent"></div>
+    </div>
+    <div class="stage-side">
+      <div class="panel">
+        <h2>Winning pattern</h2>
+        <div class="mini" id="h-pat-grid" aria-hidden="true"></div>
+        <p class="pat-name" id="h-pat-name"></p>
+        <p class="pat-note" id="h-pat-note"></p>
+        <button class="btn" id="b-pattern" type="button">Change pattern</button>
+      </div>
+      <div class="panel qr">
+        <h2>Play on your phone</h2>
+        <img src="qr-play.svg" alt="QR code that opens a bingo card on your phone" width="170" height="170">
+        <b>Scan to get a card</b>
+        <span>pinamatts.github.io/bingo-na</span>
+      </div>
+    </div>
+  </section>
+  <section class="board" id="h-board" aria-label="Numbers called so far"></section>
+  <footer class="controls">
+    <button class="btn primary big" id="b-draw" type="button">Draw next number <kbd>Space</kbd></button>
+    <label class="sel">Auto-draw
+      <select id="s-auto"><option value="0">Off</option><option value="8">Every 8 seconds</option><option value="12">Every 12 seconds</option><option value="16">Every 16 seconds</option></select>
+    </label>
+    <label class="sel">Sound
+      <select id="s-voice"><option value="fil">Filipino caller</option><option value="en">English caller</option><option value="chime">Chime only</option><option value="off">No sound</option></select>
+    </label>
+    <button class="btn" id="b-undo" type="button">Undo last</button>
+    <button class="btn" id="b-check" type="button">Check a card</button>
+    <button class="btn" id="b-full" type="button">Full screen</button>
+    <button class="btn danger" id="b-new" type="button">New game</button>
+    <span class="grow"></span>
+    <p class="credit">Made by
+      <a href="https://www.facebook.com/profile.php?id=61596092735265" target="_blank" rel="noopener"><img class="ts" src="img/techsocials-white.svg" alt="TechSocials" width="96" height="24"></a>
+      and
+      <a href="https://cebuexpress.com" target="_blank" rel="noopener"><img src="img/cebuexpress-white.png" alt="Cebu Express" width="86" height="20"></a>
+    </p>
+  </footer>
+</main>
+
+<!-- PLAY -->
+<main id="v-play" class="view" hidden>
+  <div class="bunting" aria-hidden="true"></div>
+  <div class="p-wrap">
+    <header class="p-top"><a class="brand" href="#home">Bingo <i>Na!</i></a><button class="btn" id="p-add" type="button">Add another card</button></header>
+    <p class="p-tip">Listen to the caller. Tap a number when it is called. Tap again to undo.</p>
+    <div id="p-cards" style="display:grid;gap:18px"></div>
+    <p class="credit">Made by
+      <a href="https://www.facebook.com/profile.php?id=61596092735265" target="_blank" rel="noopener"><img class="ts" src="img/techsocials-white.svg" alt="TechSocials" width="96" height="24"></a>
+      and
+      <a href="https://cebuexpress.com" target="_blank" rel="noopener"><img src="img/cebuexpress-white.png" alt="Cebu Express" width="86" height="20"></a>
+    </p>
+  </div>
+</main>
+
+<!-- PRINT -->
+<main id="v-print" class="view" hidden>
+  <div class="bunting noprint" aria-hidden="true"></div>
+  <div class="pr-wrap">
+    <header class="p-top noprint"><a class="brand" href="#home">Bingo <i>Na!</i></a><span class="chip">Print paper cards</span></header>
+    <form class="pr-form noprint" id="pr-form">
+      <label class="field">Title on each card<input id="pr-title" type="text" maxlength="40" value="Christmas Party Bingo"></label>
+      <label class="field">How many cards<input id="pr-count" type="number" inputmode="numeric" min="1" max="300" value="40"></label>
+      <label class="field">First card number<input id="pr-start" type="number" inputmode="numeric" min="1" max="9999" value="1"></label>
+      <label class="field">Cards per page<select id="pr-per"><option value="2">2 (large)</option><option value="4" selected>4</option><option value="6">6 (saves paper)</option></select></label>
+    </form>
+    <div class="pr-go noprint">
+      <button class="btn primary big" id="pr-print" type="button">Print or save as PDF</button>
+      <p id="pr-range" role="status"></p>
+    </div>
+    <p class="credit noprint">Made by
+      <a href="https://www.facebook.com/profile.php?id=61596092735265" target="_blank" rel="noopener"><img class="ts" src="img/techsocials-white.svg" alt="TechSocials" width="96" height="24"></a>
+      and
+      <a href="https://cebuexpress.com" target="_blank" rel="noopener"><img src="img/cebuexpress-white.png" alt="Cebu Express" width="86" height="20"></a>
+    </p>
+    <div class="sheet-scroll"><div id="print-sheet" data-per="4"></div></div>
+  </div>
+</main>
+
+<!-- dialogs -->
+<dialog id="dlg-check" aria-labelledby="dc-t">
+  <h2 id="dc-t">Check a card</h2>
+  <p>Someone shouted bingo? Type the number printed on their card.</p>
+  <form class="row" id="dc-form" method="dialog" novalidate>
+    <label class="field">Card number<input id="dc-no" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="e.g. 0427"></label>
+    <button class="btn primary" type="submit" id="dc-go">Check card</button>
+  </form>
+  <div id="dc-out" aria-live="polite"></div>
+  <div class="dlg-actions"><button class="btn" type="button" data-close>Close</button></div>
+</dialog>
+
+<dialog id="dlg-pattern" aria-labelledby="dp-t">
+  <h2 id="dp-t">Winning pattern</h2>
+  <p>Choose what a card needs to win this game.</p>
+  <div class="pat-list" id="dp-list"></div>
+  <div id="dp-custom" hidden>
+    <p style="margin-top:16px">Tap the squares that must be covered. The middle square is free.</p>
+    <div class="editor" id="dp-editor"></div>
+    <div class="dlg-actions"><button class="btn primary" type="button" id="dp-use">Use this pattern</button></div>
+  </div>
+  <div class="dlg-actions"><button class="btn" type="button" data-close>Close</button></div>
+</dialog>
+
+<dialog id="dlg-confirm" aria-labelledby="cf-t">
+  <h2 id="cf-t"></h2>
+  <p id="cf-b"></p>
+  <div class="dlg-actions"><button class="btn" type="button" id="cf-no">Cancel</button><button class="btn primary" type="button" id="cf-yes">OK</button></div>
+</dialog>
+
+<dialog id="dlg-card" aria-labelledby="ca-t">
+  <h2 id="ca-t">Change card</h2>
+  <p>Holding a paper card? Type its number to mark it on your phone too. Or get a fresh card.</p>
+  <form class="row" id="ca-form" method="dialog" novalidate>
+    <label class="field">Card number<input id="ca-no" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
+    <button class="btn primary" type="submit">Use this card</button>
+  </form>
+  <div class="dlg-actions"><button class="btn" type="button" id="ca-random">Give me a new random card</button><button class="btn" type="button" data-close>Cancel</button></div>
+</dialog>
+
+<dialog id="dlg-claim" aria-labelledby="cl-t">
+  <p>Shout it out loud!</p>
+  <h2 id="cl-t">BINGO!</h2>
+  <div class="num" id="cl-no"></div>
+  <p>Show this card number to the host so they can check it.</p>
+  <div class="dlg-actions" style="justify-content:center"><button class="btn" type="button" data-close>Back to my card</button></div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<canvas id="confetti" popover="manual" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const LET = 'BINGO';
+const letterOf = n => LET[Math.floor((n - 1) / 15)];
+const pad = n => String(n).padStart(4, '0');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem('bingo-na:' + k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('bingo-na:' + k, JSON.stringify(v)); } catch {} }
+};
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k === 'data') Object.assign(e.dataset, v); else e.setAttribute(k, v);
+  }
+  e.append(...kids.filter(k => k != null));
+  return e;
+}
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- cards: every card number always gives the same card ---------- */
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeCard(no) {
+  const rnd = mulberry32(Math.imul(no, 2654435761) ^ 0xB1460);
+  for (let i = 0; i < 4; i++) rnd();
+  const cols = [];
+  for (let c = 0; c < 5; c++) {
+    const pool = Array.from({ length: 15 }, (_, i) => c * 15 + i + 1);
+    for (let i = 14; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    cols.push(pool.slice(0, 5));
+  }
+  const cells = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) cells.push(r === 2 && c === 2 ? 0 : cols[c][r]);
+  return cells; // 25 values, row by row; 0 is the free middle square
+}
+
+/* ---------- patterns ---------- */
+const R = r => [0, 1, 2, 3, 4].map(c => r * 5 + c), C = c => [0, 1, 2, 3, 4].map(r => r * 5 + c);
+const D1 = [0, 6, 12, 18, 24], D2 = [4, 8, 12, 16, 20];
+const uniq = a => [...new Set(a)].sort((x, y) => x - y);
+const PATTERNS = [
+  { id: 'line', name: 'Any line', note: 'Any row, column or diagonal', variants: [...[0, 1, 2, 3, 4].map(R), ...[0, 1, 2, 3, 4].map(C), D1, D2], demo: [R(2), C(1), D1, R(0), C(4), D2] },
+  { id: 'corners', name: 'Four corners', note: 'All four corner squares', variants: [[0, 4, 20, 24]] },
+  { id: 'x', name: 'Letter X', note: 'Both diagonals', variants: [uniq([...D1, ...D2])] },
+  { id: 't', name: 'Letter T', note: 'Top row and the N column', variants: [uniq([...R(0), ...C(2)])] },
+  { id: 'l', name: 'Letter L', note: 'The B column and the bottom row', variants: [uniq([...C(0), ...R(4)])] },
+  { id: 'plus', name: 'Plus sign', note: 'Middle row and the N column', variants: [uniq([...R(2), ...C(2)])] },
+  { id: 'frame', name: 'Picture frame', note: 'Every square on the outer edge', variants: [uniq([...R(0), ...R(4), ...C(0), ...C(4)])] },
+  { id: 'blackout', name: 'Blackout', note: 'Cover the whole card', variants: [[...Array(25).keys()]] },
+  { id: 'custom', name: 'Draw your own', note: 'Your own pattern', variants: [] }
+];
+const patById = id => PATTERNS.find(p => p.id === id) || PATTERNS[0];
+function miniGrid(target, cells) {
+  const set = new Set(cells);
+  target.replaceChildren(...Array.from({ length: 25 }, (_, i) => el('i', { class: i === 12 && set.has(12) ? 'free' : set.has(i) ? 'on' : '' })));
+}
+
+/* ---------- small shared pieces ---------- */
+function ballEl(n) {
+  const L = letterOf(n);
+  return el('div', { class: 'ball', data: { l: L }, role: 'img', 'aria-label': `${L} ${n}` },
+    el('div', { class: 'ball-face' }, el('span', { class: 'ball-l', text: L }), el('span', { class: 'ball-n', text: n })));
+}
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+const anyDialogOpen = () => !!$('dialog[open]');
+$$('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+$$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+function confirmDlg(title, body, yes = 'OK') {
+  const d = $('#dlg-confirm'); $('#cf-t').textContent = title; $('#cf-b').textContent = body; $('#cf-yes').textContent = yes;
+  return new Promise(res => {
+    const done = v => { $('#cf-yes').onclick = $('#cf-no').onclick = d.onclose = null; if (d.open) d.close(); res(v); };
+    $('#cf-yes').onclick = () => done(true); $('#cf-no').onclick = () => done(false); d.onclose = () => done(false);
+    d.showModal();
+  });
+}
+function drawBunting() {
+  $$('.bunting').forEach(b => {
+    const w = b.clientWidth || innerWidth, small = w < 600, fw = small ? 34 : 46, h = small ? 30 : 40;
+    b.style.height = h + 'px';
+    const n = Math.ceil(w / fw), sc = Math.max(2, Math.round(w / 380));
+    const yAt = x => 3 + h * 0.27 * Math.sin(Math.PI * ((x / w * sc) % 1));
+    let path = `M0 ${yAt(0).toFixed(1)}`, polys = '';
+    for (let i = 0; i < n; i++) {
+      const x0 = i * fw, x1 = x0 + fw, y0 = yAt(x0), y1 = yAt(Math.min(x1, w - 0.01));
+      polys += `<polygon points="${x0 + 2},${y0.toFixed(1)} ${x1 - 2},${y1.toFixed(1)} ${x0 + fw / 2},${((y0 + y1) / 2 + h * 0.6).toFixed(1)}" fill="var(--f${i % 6 + 1})"/>`;
+      path += ` L${x1} ${y1.toFixed(1)}`;
+    }
+    b.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${path}" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>${polys}</svg>`;
+  });
+}
+function confetti() {
+  if (reduceMotion()) return;
+  const c = $('#confetti'), x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  try { if (c.matches(':popover-open')) c.hidePopover(); c.showPopover(); } catch {}
+  const cols = ['#E63946', '#FFC93C', '#2A9DF4', '#2DBE6C', '#FF6FB5', '#FF8A3D', '#FFFDF6'];
+  const ps = Array.from({ length: 150 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.5, vx: (Math.random() - 0.5) * 4, vy: 2 + Math.random() * 4, s: 7 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: cols[Math.random() * cols.length | 0] }));
+  const t0 = performance.now();
+  clearTimeout(confettiT); confettiT = setTimeout(stopConfetti, 4200);
+  (function frame(t) {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66); x.restore(); }
+    if (t - t0 < 3400 && confettiT) requestAnimationFrame(frame); else stopConfetti();
+  })(t0);
+}
+let confettiT = null;
+function stopConfetti() {
+  clearTimeout(confettiT); confettiT = null;
+  const c = $('#confetti'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  try { if (c.matches(':popover-open')) c.hidePopover(); } catch {}
+}
+
+/* ---------- sound ---------- */
+let ac;
+const actx = () => ac || (ac = new (window.AudioContext || window.webkitAudioContext)());
+function tone(f, at, dur, gain = 0.18) {
+  const c = actx(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+  o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+const chime = () => { try { tone(523, 0, 0.1); tone(784, 0.06, 0.16, 0.15); } catch {} };
+const fanfare = () => { try { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.3, 0.2)); } catch {} };
+const clips = { fil: {}, en: {} };
+const voiceEl = new Audio();
+let loadToken = 0;
+async function loadVoice(v) {
+  const tok = ++loadToken, st = $('#voice-status');
+  if (!clips[v]) { st.textContent = v === 'chime' ? 'Chime only' : 'Sound off'; return; }
+  const todo = []; for (let n = 1; n <= 75; n++) if (!clips[v][n]) todo.push(n);
+  let done = 75 - todo.length;
+  const upd = () => { if (tok === loadToken) st.textContent = done >= 75 ? 'Caller voice ready' : `Loading caller voice ${done}/75`; };
+  upd();
+  const worker = async () => {
+    while (todo.length && tok === loadToken) {
+      const n = todo.shift();
+      try { const r = await fetch(`audio/${v}/${n}.mp3`); if (r.ok) { clips[v][n] = URL.createObjectURL(await r.blob()); done++; } } catch {}
+      upd();
+    }
+  };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  if (tok === loadToken && done < 75) st.textContent = 'Caller voice not fully loaded. Check the internet.';
+}
+function speak(n) {
+  const v = H.voice; if (!clips[v]) return;
+  voiceEl.src = clips[v][n] || `audio/${v}/${n}.mp3`;
+  voiceEl.play().catch(() => { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(`${letterOf(n)}. ${n}`)); } catch {} });
+}
+
+/* ---------- host ---------- */
+const H = Object.assign({ called: [], pattern: 'line', custom: [], prize: '', game: 1, voice: 'fil' }, store.get('host', {}));
+H.called = (H.called || []).filter(n => Number.isInteger(n) && n >= 1 && n <= 75);
+const saveH = () => store.set('host', H);
+let hostBuilt = false, autoSec = 0, autoLeft = 0, autoTimer = null, demoTimer = null, lastShown = null;
+function patternVariants() { const p = patById(H.pattern); return p.id === 'custom' ? (H.custom.length ? [H.custom] : PATTERNS[0].variants) : p.variants; }
+
+function buildHost() {
+  hostBuilt = true;
+  const board = $('#h-board');
+  for (let l = 0; l < 5; l++) {
+    board.append(el('div', { class: 'bl', data: { l: LET[l] }, style: `--l:${l}`, text: LET[l] }));
+    for (let i = 0; i < 15; i++) { const n = l * 15 + i + 1; board.append(el('div', { class: 'bc', id: 'bc-' + n, data: { l: LET[l] }, style: `--l:${l};--n:${i}`, text: n })); }
+  }
+  $('#b-draw').addEventListener('click', () => draw());
+  $('#b-undo').addEventListener('click', undo);
+  $('#b-new').addEventListener('click', newGame);
+  $('#b-check').addEventListener('click', openCheck);
+  $('#b-pattern').addEventListener('click', openPattern);
+  $('#b-full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => toast('Full screen is not available on this device.')); });
+  document.addEventListener('fullscreenchange', () => { $('#b-full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+  $('#s-auto').addEventListener('change', e => setAuto(+e.target.value));
+  $('#s-voice').addEventListener('change', e => { H.voice = e.target.value; saveH(); loadVoice(H.voice); });
+  $('#h-prize').addEventListener('input', e => { H.prize = e.target.value; saveH(); });
+  document.addEventListener('keydown', e => {
+    if (view !== 'host' || anyDialogOpen() || e.repeat) return;
+    const t = e.target.tagName;
+    if (e.code === 'Space' && t !== 'INPUT' && t !== 'SELECT' && t !== 'TEXTAREA') { e.preventDefault(); draw(); }
+  });
+  $('#dc-form').addEventListener('submit', e => { e.preventDefault(); checkCard(); });
+  $('#dp-use').addEventListener('click', useCustom);
+}
+function renderHost(animate) {
+  const called = new Set(H.called), last = H.called[H.called.length - 1];
+  for (let n = 1; n <= 75; n++) { const c = $('#bc-' + n); c.classList.toggle('on', called.has(n)); c.classList.toggle('last', n === last); }
+  const ball = $('#h-ball');
+  if (last) {
+    ball.classList.remove('empty'); ball.dataset.l = letterOf(last);
+    $('.ball-l', ball).textContent = letterOf(last); $('.ball-n', ball).textContent = last;
+    ball.setAttribute('aria-label', `${letterOf(last)} ${last}`);
+    if (animate && last !== lastShown) { ball.classList.remove('pop'); void ball.offsetWidth; ball.classList.add('pop'); }
+  } else {
+    ball.classList.add('empty'); delete ball.dataset.l; ball.classList.remove('pop');
+    $('.ball-l', ball).textContent = ''; $('.ball-n', ball).textContent = 'Game na!';
+    ball.setAttribute('aria-label', 'No number called yet');
+  }
+  lastShown = last ?? null;
+  const prev = H.called.slice(0, -1).slice(-5).reverse();
+  $('#h-recent').replaceChildren(...(prev.length ? prev.map(ballEl) : [el('span', { class: 'none', text: last ? 'This is the first number.' : 'Press Draw to call the first number.' })]));
+  $('#h-count').textContent = H.called.length;
+  $('#h-game').textContent = 'Game ' + H.game;
+  if (document.activeElement !== $('#h-prize')) $('#h-prize').value = H.prize;
+  $('#s-voice').value = H.voice; $('#s-auto').value = String(autoSec);
+  $('#b-undo').disabled = !H.called.length;
+  $('#b-draw').disabled = H.called.length >= 75;
+  renderPattern(); renderAutoNote();
+}
+function renderPattern() {
+  const p = patById(H.pattern), grid = $('#h-pat-grid');
+  clearInterval(demoTimer); demoTimer = null;
+  $('#h-pat-name').textContent = p.id === 'custom' ? 'Custom pattern' : p.name;
+  $('#h-pat-note').textContent = p.id === 'custom' ? 'Cover every gold square' : p.note;
+  if (p.demo && !reduceMotion()) { let i = 0; miniGrid(grid, p.demo[0]); demoTimer = setInterval(() => { i = (i + 1) % p.demo.length; miniGrid(grid, p.demo[i]); }, 1400); }
+  else miniGrid(grid, p.id === 'custom' ? [...H.custom, 12] : p.demo ? p.demo[0] : p.variants[0]);
+}
+function renderAutoNote() {
+  $('#h-auto-note').textContent = H.called.length >= 75 ? 'All 75 numbers have been called.' : autoSec ? `Auto-draw is on. Next number in ${autoLeft}s.` : '';
+}
+function setAuto(sec) {
+  autoSec = sec; autoLeft = sec; clearInterval(autoTimer); autoTimer = null;
+  if (sec > 0) autoTimer = setInterval(() => {
+    if (view !== 'host' || anyDialogOpen() || document.hidden) return;
+    if (--autoLeft <= 0) { draw(true); autoLeft = autoSec; }
+    renderAutoNote();
+  }, 1000);
+  if (hostBuilt) { $('#s-auto').value = String(sec); renderAutoNote(); }
+}
+function draw(fromAuto) {
+  const called = new Set(H.called), rem = [];
+  for (let n = 1; n <= 75; n++) if (!called.has(n)) rem.push(n);
+  if (!rem.length) { setAuto(0); toast('All 75 numbers have been called.'); return; }
+  const n = rem[Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * rem.length)];
+  H.called.push(n); saveH();
+  if (!fromAuto) autoLeft = autoSec;
+  renderHost(true);
+  if (H.voice !== 'off') chime();
+  setTimeout(() => speak(n), 260);
+  if (rem.length === 1) setAuto(0);
+}
+function undo() {
+  if (!H.called.length) return;
+  const n = H.called.pop(); saveH(); voiceEl.pause(); renderHost(false);
+  toast(`${letterOf(n)} ${n} was taken back.`);
+}
+async function newGame() {
+  if (H.called.length && !(await confirmDlg('Start a new game?', 'This clears all the called numbers. The pattern stays the same until you change it.', 'Start new game'))) return;
+  if (H.called.length) H.game++;
+  H.called = []; saveH(); setAuto(0); voiceEl.pause(); renderHost(false);
+}
+function openCheck() { $('#dc-out').replaceChildren(); $('#dc-no').value = ''; $('#dlg-check').showModal(); $('#dc-no').focus(); }
+function checkCard() {
+  const out = $('#dc-out'), no = parseInt($('#dc-no').value, 10);
+  if (!(no >= 1 && no <= 9999)) { out.replaceChildren(el('div', { class: 'verdict', text: 'Type a card number from 1 to 9999.' })); return; }
+  const cells = makeCard(no), called = new Set(H.called), have = i => cells[i] === 0 || called.has(cells[i]);
+  let best = null;
+  for (const v of patternVariants()) { const miss = v.filter(i => !have(i)); if (!best || miss.length < best.miss.length) best = { v, miss }; }
+  const inPat = new Set(best.v), win = best.miss.length === 0, p = patById(H.pattern);
+  const grid = el('div', { class: 'cgrid' }, ...[...LET].map(L => el('div', { class: 'h', data: { l: L }, text: L })),
+    ...cells.map((n, i) => el('div', { class: [have(i) ? 'hit' : '', inPat.has(i) ? 'inpat' : '', inPat.has(i) && !have(i) ? 'need' : ''].join(' ').trim(), text: n === 0 ? 'FREE' : n, style: n === 0 ? 'font-size:.8rem' : '' })));
+  const verdict = win
+    ? el('div', { class: 'verdict win' }, el('b', { text: 'BINGO! Panalo!' }), `Card #${pad(no)} wins this game.`, el('small', { text: `Pattern: ${p.id === 'custom' ? 'Custom pattern' : p.name}. Game ${H.game}.` }))
+    : el('div', { class: 'verdict' }, `Not yet. Card #${pad(no)} still needs ${best.miss.length} more.`, el('small', { text: 'The squares with a dashed gold border have not been called.' }));
+  const legend = el('div', { class: 'legend' }, el('span', {}, el('i', { style: 'background:#FFFDF6' }), 'Called'), el('span', {}, el('i', { style: 'border:2px solid var(--gold)' }), 'Part of the pattern'));
+  out.replaceChildren(verdict, grid, legend);
+  if (win) { if (H.voice !== 'off') fanfare(); confetti(); }
+}
+function openPattern() {
+  const list = $('#dp-list');
+  list.replaceChildren(...PATTERNS.map(p => {
+    const mini = el('div', { class: 'mini' }); miniGrid(mini, p.id === 'custom' ? (H.custom.length ? [...H.custom, 12] : [12]) : p.demo ? p.demo[0] : p.variants[0]);
+    const b = el('button', { class: 'pat-opt', type: 'button', 'aria-pressed': String(H.pattern === p.id) }, mini, p.name);
+    b.addEventListener('click', () => {
+      if (p.id === 'custom') { $('#dp-custom').hidden = false; buildEditor(); $$('.pat-opt', list).forEach(o => o.setAttribute('aria-pressed', String(o === b))); return; }
+      H.pattern = p.id; saveH(); renderPattern(); $('#dlg-pattern').close();
+    });
+    return b;
+  }));
+  $('#dp-custom').hidden = H.pattern !== 'custom';
+  if (H.pattern === 'custom') buildEditor();
+  $('#dlg-pattern').showModal();
+}
+function buildEditor() {
+  const set = new Set(H.custom);
+  $('#dp-editor').replaceChildren(...Array.from({ length: 25 }, (_, i) => {
+    if (i === 12) return el('button', { type: 'button', class: 'free', disabled: '', 'aria-label': 'Free middle square' });
+    const b = el('button', { type: 'button', 'aria-pressed': String(set.has(i)), 'aria-label': `Row ${Math.floor(i / 5) + 1}, column ${LET[i % 5]}`, data: { i } });
+    b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+    return b;
+  }));
+}
+function useCustom() {
+  const cells = $$('#dp-editor button[aria-pressed=true]').map(b => +b.dataset.i);
+  if (!cells.length) { toast('Tap at least one square first.'); return; }
+  H.custom = uniq(cells); H.pattern = 'custom'; saveH(); renderPattern(); $('#dlg-pattern').close();
+}
+
+/* ---------- player ---------- */
+const P = Object.assign({ cards: [] }, store.get('player', {}));
+P.cards = (P.cards || []).filter(c => c && c.no >= 1 && c.no <= 9999).map(c => ({ no: c.no, marks: (c.marks || []).filter(i => i >= 0 && i < 25 && i !== 12) }));
+const saveP = () => store.set('player', P);
+function randCard() { let no; do { no = 1000 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * 9000); } while (P.cards.some(c => c.no === no)); return no; }
+let playBuilt = false, editing = 0;
+function buildPlay() {
+  playBuilt = true;
+  $('#p-add').addEventListener('click', () => {
+    if (P.cards.length >= 4) { toast('Four cards is the most one phone can hold.'); return; }
+    P.cards.push({ no: randCard(), marks: [] }); saveP(); renderPlay();
+    $('#p-cards').lastElementChild.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+  });
+  $('#p-cards').addEventListener('click', async e => {
+    const card = e.target.closest('.pcard'); if (!card) return;
+    const i = +card.dataset.i, c = P.cards[i], cell = e.target.closest('.pc'), act = e.target.closest('[data-act]')?.dataset.act;
+    if (cell && !cell.classList.contains('free')) {
+      const k = +cell.dataset.k, on = !c.marks.includes(k);
+      c.marks = on ? [...c.marks, k] : c.marks.filter(m => m !== k);
+      cell.setAttribute('aria-pressed', String(on)); saveP(); navigator.vibrate?.(12);
+    } else if (act === 'bingo') { $('#cl-no').textContent = 'Card #' + pad(c.no); $('#dlg-claim').showModal(); fanfare(); confetti(); navigator.vibrate?.([60, 40, 120]); }
+    else if (act === 'clear') { if (c.marks.length && await confirmDlg('Clear this card?', 'This removes all your marks so you can use the card for the next game.', 'Clear marks')) { c.marks = []; saveP(); renderPlay(); } }
+    else if (act === 'change') { editing = i; $('#ca-no').value = ''; $('#dlg-card').showModal(); $('#ca-no').focus(); }
+    else if (act === 'remove') { if (await confirmDlg('Remove this card?', `Card #${pad(c.no)} and its marks will be taken off this phone.`, 'Remove card')) { P.cards.splice(i, 1); saveP(); renderPlay(); } }
+  });
+  $('#ca-form').addEventListener('submit', e => {
+    e.preventDefault(); const no = parseInt($('#ca-no').value, 10);
+    if (!(no >= 1 && no <= 9999)) { toast('Type a card number from 1 to 9999.'); return; }
+    if (P.cards.some((c, i) => c.no === no && i !== editing)) { toast('You already have that card.'); return; }
+    P.cards[editing] = { no, marks: [] }; saveP(); $('#dlg-card').close(); renderPlay();
+  });
+  $('#ca-random').addEventListener('click', () => { P.cards[editing] = { no: randCard(), marks: [] }; saveP(); $('#dlg-card').close(); renderPlay(); });
+}
+function renderPlay() {
+  if (!P.cards.length) { P.cards.push({ no: randCard(), marks: [] }); saveP(); }
+  $('#p-add').hidden = P.cards.length >= 4;
+  $('#p-cards').replaceChildren(...P.cards.map((c, i) => {
+    const cells = makeCard(c.no), marks = new Set(c.marks);
+    return el('article', { class: 'pcard', data: { i } },
+      el('header', {}, el('h2', { text: 'Card #' + pad(c.no) }), el('button', { class: 'linkbtn', type: 'button', data: { act: 'change' }, text: 'Change card' })),
+      el('div', { class: 'pgrid' }, ...[...LET].map(L => el('div', { class: 'h', data: { l: L }, text: L })),
+        ...cells.map((n, k) => n === 0
+          ? el('button', { class: 'pc free', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Free square', tabindex: '-1', text: 'FREE' })
+          : el('button', { class: 'pc', type: 'button', 'aria-pressed': String(marks.has(k)), 'aria-label': `${LET[k % 5]} ${n}`, data: { k }, text: n }))),
+      el('footer', {},
+        el('button', { class: 'btn primary big', type: 'button', data: { act: 'bingo' }, text: 'I have BINGO!' }),
+        el('button', { class: 'btn', type: 'button', data: { act: 'clear' }, text: 'Clear marks' }),
+        P.cards.length > 1 ? el('button', { class: 'btn', type: 'button', data: { act: 'remove' }, text: 'Remove card' }) : null));
+  }));
+}
+
+/* ---------- print ---------- */
+let printBuilt = false;
+function buildPrint() {
+  printBuilt = true;
+  const saved = store.get('print', null);
+  if (saved) { $('#pr-title').value = saved.title ?? ''; $('#pr-count').value = saved.count; $('#pr-start').value = saved.start; $('#pr-per').value = saved.per; }
+  $('#pr-form').addEventListener('input', renderPrint);
+  $('#pr-form').addEventListener('submit', e => e.preventDefault());
+  $('#pr-print').addEventListener('click', () => window.print());
+}
+function renderPrint() {
+  const count = clamp(parseInt($('#pr-count').value, 10) || 1, 1, 300), start = clamp(parseInt($('#pr-start').value, 10) || 1, 1, 9999);
+  const per = +$('#pr-per').value, title = $('#pr-title').value.trim() || 'BINGO';
+  store.set('print', { title: $('#pr-title').value, count, start, per });
+  const sheet = $('#print-sheet'); sheet.dataset.per = per; sheet.replaceChildren();
+  const noAt = j => ((start - 1 + j) % 9999) + 1;
+  for (let i = 0; i < count; i += per) {
+    const page = el('div', { class: 'page' });
+    for (let j = i; j < Math.min(i + per, count); j++) {
+      const no = noAt(j), cells = makeCard(no);
+      page.append(el('div', { class: 'pc-wrap' }, el('div', { class: 'pc-in' },
+        el('div', { class: 'pc-title', text: title }),
+        el('div', { class: 'pc-grid' }, ...[...LET].map(L => el('div', { class: 'h', data: { l: L }, text: L })), ...cells.map(n => el('div', { class: n === 0 ? 'free' : '', text: n === 0 ? 'FREE' : n }))),
+        el('div', { class: 'pc-foot' }, el('span', { text: 'Card #' + pad(no) }), el('span', { text: 'Made by TechSocials and Cebu Express' })))));
+    }
+    sheet.append(page);
+  }
+  const pages = Math.ceil(count / per);
+  $('#pr-range').textContent = `${count} card${count > 1 ? 's' : ''}, #${pad(noAt(0))} to #${pad(noAt(count - 1))}, on ${pages} page${pages > 1 ? 's' : ''}. Phone cards start at #1000, so they never clash with these.`;
+}
+
+/* ---------- theme, routing, keep-awake ---------- */
+const berMonth = new Date().getMonth() >= 8;
+let theme = store.get('theme', berMonth ? 'pasko' : 'fiesta');
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  $('#b-theme').textContent = theme === 'pasko' ? 'Theme: Pasko' : 'Theme: Fiesta';
+  $('meta[name=theme-color]').content = theme === 'pasko' ? '#0E1F19' : '#0E1630';
+}
+$('#b-theme').addEventListener('click', () => { theme = theme === 'pasko' ? 'fiesta' : 'pasko'; store.set('theme', theme); applyTheme(); });
+let view = 'home', wake = null;
+async function keepAwake(on) {
+  try { if (on && !wake && 'wakeLock' in navigator) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } else if (!on && wake) { await wake.release(); wake = null; } } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (view === 'host' || view === 'play')) keepAwake(true); });
+function route() {
+  const h = location.hash.replace('#', '');
+  view = ['host', 'play', 'print'].includes(h) ? h : 'home';
+  $$('.view').forEach(v => { v.hidden = v.id !== 'v-' + view; });
+  $$('dialog[open]').forEach(d => d.close()); stopConfetti();
+  if (view !== 'host') setAuto(0);
+  if (view === 'host') { if (!hostBuilt) buildHost(); renderHost(false); loadVoice(H.voice); }
+  if (view === 'play') { if (!playBuilt) buildPlay(); renderPlay(); }
+  if (view === 'print') { if (!printBuilt) buildPrint(); renderPrint(); }
+  keepAwake(view === 'host' || view === 'play');
+  drawBunting(); scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawBunting, 150); });
+applyTheme(); route();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
